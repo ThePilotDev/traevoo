@@ -84,8 +84,15 @@ ML.CONFIG = {
 
   // ---- Datos de cobro --------------------------------------------------
   pay: {
-    pagomovil: { bank: 'Banesco', phone: '0412-000 00 00', id: 'V-00.000.000', holder: 'Traevoo C.A.' },
-    binance:   { id: '123 456 789', mail: 'pagos@traevoo.com' },
-    zelle:     { mail: 'pagos@traevoo.com', holder: 'Traevoo LLC' }
+    pagomovil: {
+      bank: 'Banco de Venezuela',
+      phone: '04247401768',
+      id: '32155806',
+      holder: 'Jose Gregorio Duarte Navarro'
+    },
+    binance: {
+      id: 'thepilotdev@gmail.com',
+      mail: 'thepilotdev@gmail.com'
+    }
   }
 };

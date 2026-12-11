@@ -109,7 +109,7 @@
   const FAQ = [
     { q: '¿Los productos son nuevos?', a: 'Depende de la pieza y está indicado en cada ficha: nuevo, como nuevo, reacondicionado o usado en buen estado. Si la condición no aparece clara, escríbenos antes de comprar y te enviamos fotos reales del artículo.' },
     { q: '¿Cuánto tarda en llegar mi pedido?', a: 'Con Traevoo Express, entre 7 y 10 días hábiles. Con Traevoo Smart, entre 18 y 25. El plazo empieza a contar desde que confirmamos el pago y la disponibilidad del producto.' },
-    { q: '¿Cómo pago?', a: 'En bolívares por Pago Móvil o transferencia, y también con Binance (USDT) o Zelle. El total se calcula a la tasa BCV del día y queda bloqueado por 20 minutos mientras completas el pago.' },
+    { q: '¿Cómo pago?', a: 'En bolívares por Pago Móvil o transferencia, y también con Binance (USDT). El total se calcula a la tasa BCV del día y queda bloqueado por 15 minutos mientras completas el pago.' },
     { q: '¿Qué pasa si un producto no está disponible?', a: 'Antes de procesar el pago verificamos la disponibilidad. Si ya no está, te lo decimos el mismo día y eliges entre reembolso total o una alternativa equivalente. Nunca enviamos algo distinto sin tu aprobación.' },
     { q: '¿Puedo devolverlo?', a: 'Sí, si el producto no coincide con lo publicado o llega dañado. Tienes 48 horas desde la entrega para reportarlo con fotos. Abrimos el caso y te reembolsamos o reemplazamos. Los detalles están en la política de devoluciones.' },
     { q: '¿Hay garantía?', a: 'Todos los productos tienen garantía Traevoo de 30 días por defectos de funcionamiento, además de la garantía del fabricante cuando aplica. Las piezas reacondicionadas indican su propio plazo en la ficha.' }
@@ -238,7 +238,7 @@
         secHead('06', 'Cómo comprar', null, null, 'Cuatro pasos, sin vueltas y sin letra pequeña.') +
         '<div class="steps">' +
           '<div class="step"><span class="step__n">01</span><h3>Elige tu pieza</h3><p>Filtra por categoría, condición o precio. Cada ficha dice qué hay y cuándo llega.</p></div>' +
-          '<div class="step"><span class="step__n">02</span><h3>Paga como prefieras</h3><p>Pago Móvil en bolívares, Binance o Zelle. Si pagas en divisas, aplica el descuento del día.</p></div>' +
+          '<div class="step"><span class="step__n">02</span><h3>Paga como prefieras</h3><p>Pago Móvil en bolívares o Binance en USDT. Si pagas en divisas, aplica el descuento del día.</p></div>' +
           '<div class="step"><span class="step__n">03</span><h3>Confirmamos contigo</h3><p>Te escribimos por WhatsApp con los datos de pago y el número de pedido.</p></div>' +
           '<div class="step"><span class="step__n">04</span><h3>Recibes y sigues</h3><p>Eliges oficina de Zoom y ves el estado en tu cuenta, del despacho a la entrega.</p></div>' +
         '</div>' +
@@ -797,7 +797,6 @@
               '<h2 class="co-title"><span>03</span> Pago</h2>' +
               '<label class="pay-opt"><input type="radio" name="pay" value="pagomovil"' + (t.pay === 'pagomovil' ? ' checked' : '') + '><span class="pay-opt__body"><strong>Pago Móvil o transferencia en Bs</strong><small>Te damos banco, teléfono y cédula. Confirmas con el comprobante.</small></span><span class="pay-opt__tag">Bs</span></label>' +
               '<label class="pay-opt"><input type="radio" name="pay" value="binance"' + (t.pay === 'binance' ? ' checked' : '') + '><span class="pay-opt__body"><strong>Binance · USDT</strong><small>Para quienes ya tienen saldo en cripto.</small></span><span class="pay-opt__tag">USDT</span></label>' +
-              '<label class="pay-opt"><input type="radio" name="pay" value="zelle"' + (t.pay === 'zelle' ? ' checked' : '') + '><span class="pay-opt__body"><strong>Zelle · USD</strong><small>Desde un banco de Estados Unidos.</small></span><span class="pay-opt__tag">USD</span></label>' +
               '<p class="co-note">' + ico('lock') + ' No pedimos datos de tarjeta. El pago se coordina por WhatsApp y queda registrado en tu pedido.</p>' +
             '</section>' +
 
@@ -862,14 +861,12 @@
     }
 
     const idx = Math.max(0, ML.STATUSES.findIndex((s) => s.key === order.status));
-    const payLabels = { pagomovil: 'Pago Móvil o transferencia en Bs', binance: 'Binance · USDT', zelle: 'Zelle · USD' };
+    const payLabels = { pagomovil: 'Pago Móvil o transferencia en Bs', binance: 'Binance · USDT' };
     const pay = C.pay[order.pay] || C.pay.pagomovil;
 
     const payBox = order.pay === 'pagomovil'
       ? [['Banco', pay.bank], ['Teléfono', pay.phone], ['Cédula / RIF', pay.id], ['Titular', pay.holder], ['Monto', bs(order.totalBs, true)]]
-      : order.pay === 'binance'
-        ? [['Binance ID', pay.id], ['Correo', pay.mail], ['Monto', order.total.toFixed(2) + ' USDT']]
-        : [['Correo Zelle', pay.mail], ['Titular', pay.holder], ['Monto', order.total.toFixed(2) + ' USD']];
+      : [['Binance Pay / ID', pay.id], ['Correo', pay.mail], ['Monto', order.total.toFixed(2) + ' USDT']];
 
     const d = C.delivery[order.deliveryKey] || C.delivery.express;
 
@@ -1152,7 +1149,7 @@
           '<div class="pay-grid">' +
             '<div class="pay-card"><h3>Pago Móvil o transferencia</h3><p>En bolívares, a la tasa BCV publicada el día del pedido. Te damos los datos al confirmar y verificamos el comprobante.</p></div>' +
             '<div class="pay-card"><h3>Binance · USDT</h3><p>Para quienes ya tienen saldo en cripto. Conversión directa con el euro.</p></div>' +
-            '<div class="pay-card"><h3>Zelle · USD</h3><p>Desde un banco de Estados Unidos, sin comisión para nosotros.</p></div>' +
+            '<div class="pay-card"><h3>Binance · USDT</h3><p>Te damos el ID y el correo de la cuenta. Si pagas en divisas aplica el descuento del día.</p></div>' +
           '</div>' +
           '<p class="help-note">El total se calcula con la tasa del día y queda bloqueado 20 minutos mientras completas el pago. Si la tasa cambia después, tu precio no cambia.</p>' +
         '</section>' +

@@ -228,7 +228,7 @@
       const subtotal = lines.reduce((a, l) => a + (l.price || l.p.price) * l.qty, 0);
       const couponOff = this.state.coupon ? subtotal * this.state.coupon.off : 0;
       const pay = this.state.pay || 'pagomovil';
-      const usdPay = pay === 'zelle' || pay === 'binance';
+      const usdPay = pay === 'binance';
       const smartPct = Math.min(Number(ML.smartPct) || 0, (ML.SMART ? ML.SMART.cfg.maxOff : 10));
       const elegibles = ML.smartEligible && ML.smartEligible.length ? ML.smartEligible : null;
       const baseSmart = elegibles
