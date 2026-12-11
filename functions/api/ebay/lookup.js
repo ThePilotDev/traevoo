@@ -1,8 +1,7 @@
 /* =========================================================
    Cloudflare Pages Function — /api/ebay/lookup?url=…
-   OAuth client_credentials contra eBay (sandbox o producción)
-   y devuelve el artículo normalizado. El secreto vive en las
-   variables del proyecto, nunca en el navegador.
+   Soporta artículos normales, variantes (?var=…) y grupos
+   de variantes. El secreto vive en las variables del proyecto.
    ========================================================= */
 
 const CACHE = { token: null, exp: 0, key: '' };
@@ -14,20 +13,32 @@ function json(data, status) {
   });
 }
 
-function itemIdFrom(input) {
-  if (!input) return null;
-  const s = String(input).trim();
-  if (/^\d{9,15}$/.test(s)) return s;
-  const patterns = [/\/itm\/(?:[^/?#]+\/)?(\d{9,15})/, /[?&]item=(\d{9,15})/, /\/(\d{12,15})(?:[?#/]|$)/];
-  for (const re of patterns) {
-    const m = s.match(re);
-    if (m) return m[1];
-  }
-  return null;
-}
-
 function baseUrl(env) {
   return env.EBAY_ENV === 'production' ? 'https://api.ebay.com' : 'https://api.sandbox.ebay.com';
+}
+
+/** Extrae el id del artículo y, si existe, el de la variante. */
+function parseItem(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return null;
+
+  // id directo: 123456789012 o v1|123|456
+  const direct = raw.match(/^v1\|(\d{9,15})\|(\d{9,15})$/);
+  if (direct) return { id: direct[1], variation: direct[2] };
+  if (/^\d{9,15}$/.test(raw)) return { id: raw, variation: null };
+
+  let url;
+  try { url = new URL(raw); } catch (e) { return null; }
+
+  const fromQuery = url.searchParams.get('item') || '';
+  const m = fromQuery.match(/^v1\|(\d{9,15})\|(\d{9,15})$/)
+    || url.pathname.match(/\/itm\/(?:[^/?#]+\/)?(\d{9,15})/)
+    || raw.match(/\/(\d{12,15})(?:[?#/]|$)/);
+  if (!m) return null;
+
+  const id = m[2] ? m[1] : m[1];
+  const variation = m[2] ? m[2] : (url.searchParams.get('var') || null);
+  return { id: id, variation: variation && /^\d{9,15}$/.test(variation) ? variation : null };
 }
 
 async function getToken(env) {
@@ -38,10 +49,7 @@ async function getToken(env) {
   const basic = btoa((env.EBAY_CLIENT_ID || '') + ':' + (env.EBAY_CLIENT_SECRET || ''));
   const res = await fetch(baseUrl(env) + '/identity/v1/oauth2/token', {
     method: 'POST',
-    headers: {
-      Authorization: 'Basic ' + basic,
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
+    headers: { Authorization: 'Basic ' + basic, 'Content-Type': 'application/x-www-form-urlencoded' },
     body: 'grant_type=client_credentials&scope=' + encodeURIComponent('https://api.ebay.com/oauth/api_scope')
   });
   if (!res.ok) {
@@ -56,46 +64,63 @@ async function getToken(env) {
   return CACHE.token;
 }
 
+function normalize(item, env) {
+  return {
+    id: item.itemId || '',
+    title: item.title || '',
+    image: (item.image && item.image.imageUrl) || '',
+    images: (item.additionalImages || []).map((i) => i.imageUrl).filter(Boolean),
+    price: Number(item.price && item.price.value) || 0,
+    currency: (item.price && item.price.currency) || 'USD',
+    brand: item.brand || '',
+    condition: item.condition || '',
+    url: item.itemWebUrl || '',
+    env: env.EBAY_ENV || 'sandbox'
+  };
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const raw = url.searchParams.get('url') || url.searchParams.get('id') || '';
-  const id = itemIdFrom(raw);
+  const parsed = parseItem(raw);
 
-  if (!id) return json({ error: 'Pega un enlace de eBay válido (…/itm/123456789012)' }, 400);
+  if (!parsed) return json({ error: 'Pega un enlace de eBay válido (…/itm/123456789012)' }, 400);
   if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) {
     return json({ error: 'eBay no está configurado en este entorno' }, 503);
   }
 
   try {
     const token = await getToken(env);
-    const res = await fetch(
-      baseUrl(env) + '/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=' + encodeURIComponent(id),
-      { headers: { Authorization: 'Bearer ' + token, 'X-EBAY-C-MARKETPLACE-ID': env.EBAY_MARKETPLACE || 'EBAY_US' } }
-    );
+    const headers = { Authorization: 'Bearer ' + token, 'X-EBAY-C-MARKETPLACE-ID': env.EBAY_MARKETPLACE || 'EBAY_US' };
+    const base = baseUrl(env);
 
-    if (res.status === 404) {
-      return json({
-        error: 'Ese artículo no existe o ya no está disponible',
-        hint: env.EBAY_ENV === 'production' ? null : 'Estás en sandbox: solo aparecen artículos de prueba.'
-      }, 404);
+    // 1) variante concreta del enlace
+    if (parsed.variation) {
+      const r = await fetch(base + '/buy/browse/v1/item/' + encodeURIComponent('v1|' + parsed.id + '|' + parsed.variation), { headers });
+      if (r.ok) return json(normalize(await r.json(), env));
     }
-    if (!res.ok) return json({ error: 'eBay respondió ' + res.status }, 502);
 
-    const item = await res.json();
-    const images = (item.additionalImages || []).map((i) => i.imageUrl).filter(Boolean);
-    return json({
-      id: id,
-      title: item.title || '',
-      image: (item.image && item.image.imageUrl) || '',
-      images: images,
-      price: Number(item.price && item.price.value) || 0,
-      currency: (item.price && item.price.currency) || 'USD',
-      brand: item.brand || '',
-      condition: item.condition || '',
-      url: item.itemWebUrl || '',
-      env: env.EBAY_ENV || 'sandbox'
-    });
+    // 2) artículo normal
+    const legacy = await fetch(base + '/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=' + encodeURIComponent(parsed.id), { headers });
+    if (legacy.ok) return json(normalize(await legacy.json(), env));
+
+    const legacyBody = await legacy.json().catch(() => null);
+    const legacyError = legacyBody && legacyBody.errors && legacyBody.errors[0] ? legacyBody.errors[0] : null;
+
+    // 3) grupo de variantes: pide el grupo y toma la primera variante
+    if (legacy.status === 400 || (legacyError && /item group/i.test(legacyError.message || ''))) {
+      const group = await fetch(base + '/buy/browse/v1/item/get_items_by_item_group?item_group_id=' + encodeURIComponent(parsed.id), { headers });
+      if (group.ok) {
+        const data = await group.json();
+        const items = data.items || [];
+        if (items.length) return json(normalize(items[0], env));
+        return json({ error: 'Ese grupo de variantes no tiene artículos disponibles' }, 404);
+      }
+    }
+
+    if (legacy.status === 404) return json({ error: 'Ese artículo no existe o ya no está disponible' }, 404);
+    return json({ error: 'eBay respondió ' + legacy.status + (legacyError && legacyError.message ? ': ' + legacyError.message : '') }, 502);
   } catch (e) {
     return json({ error: String(e && e.message ? e.message : e) }, 500);
   }
