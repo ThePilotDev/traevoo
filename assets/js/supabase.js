@@ -326,7 +326,7 @@
         return {
           id: r.id, slug: r.slug, brand: r.brand, title: r.title, sub: r.subtitle || '',
           cat: r.category, cond: r.condition || '', availability: r.availability,
-          price: Number(r.price_eur), compare: r.compare_eur ? Number(r.compare_eur) : 0,
+          price: Number(r.price_usd !== undefined ? r.price_usd : r.price_eur), compare: (r.compare_usd || r.compare_eur) ? Number(r.compare_usd || r.compare_eur) : 0,
           img: r.image_url || 'assets/img/placeholder.svg',
           specs: Array.isArray(r.specs) ? r.specs : [],
           delivery: r.deliveries || ['express', 'smart'],
@@ -334,6 +334,46 @@
           added: (r.created_at || '').slice(0, 10)
         };
       });
+    },
+
+    /* ---------- alta de producto (admin) ---------- */
+    async createProduct(p) {
+      if (!this.session) return { ok: false, error: 'Sesión no válida' };
+      const slug = p.slug || String(p.brand + ' ' + p.title).toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) + '-' + Date.now().toString(36).slice(-4);
+      const row = {
+        id: slug,
+        slug: slug,
+        brand: p.brand || '',
+        title: p.title || '',
+        subtitle: p.sub || '',
+        category: p.cat || 'Tecnología',
+        condition: p.cond || '',
+        availability: p.availability || 'bajo-pedido',
+        price_usd: Number(p.price) || 0,
+        compare_usd: p.compare ? Number(p.compare) : null,
+        image_url: p.img || '',
+        specs: Array.isArray(p.specs) ? p.specs : [],
+        deliveries: Array.isArray(p.delivery) && p.delivery.length ? p.delivery : ['express', 'smart'],
+        featured: false,
+        tags: Array.isArray(p.tags) ? p.tags : ['nuevo'],
+        active: true,
+        sort_order: 200
+      };
+      try {
+        const rows = await this.rest('products', { method: 'POST', body: row, headers: { Prefer: 'return=representation' } });
+        if (p.cost) {
+          try {
+            await this.rest('supplier_costs', {
+              method: 'POST',
+              body: { product_id: slug, cost_usd: Number(p.cost) || 0, supplier: (p.supplier && p.supplier.name) || null, supplier_url: (p.supplier && p.supplier.url) || null },
+              headers: { Prefer: 'return=minimal' }
+            });
+          } catch (e) {}
+        }
+        return { ok: true, product: rows && rows[0] };
+      } catch (e) { return { ok: false, error: e.message }; }
     },
 
     /* ---------- pedidos ---------- */

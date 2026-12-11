@@ -510,6 +510,12 @@
      ======================================================= */
   V.checkout = function () {
     const t = S.totals();
+    const addrs = (ML.addresses || []).slice();
+    const defAddr = addrs.filter(function (a) { return a.is_default; })[0] || addrs[0] || null;
+    const coState = defAddr ? defAddr.state : (ML.profile && ML.profile.state) || 'Distrito Capital';
+    const coCity = defAddr ? defAddr.city : ((ML.profile && ML.profile.city) || '');
+    const coAddress = defAddr ? (defAddr.address_line || '') : ((ML.profile && ML.profile.address) || '');
+    const coPhone = (defAddr && defAddr.phone) || (ML.profile && ML.profile.phone) || '';
     if (!t.lines.length) return { title: 'Pago — Traevoo', html: emptyCart(), cleanup: null };
 
     const now = Date.now();
@@ -531,16 +537,25 @@
           '<form class="co-form" data-form="checkout" novalidate>' +
             '<section class="co-block">' +
               '<h2 class="co-title"><span>01</span> Datos de contacto</h2>' +
+              (addrs.length ? '<div class="addr-pick">' + addrs.map(function (a) {
+                const br = (ML._branches || []).filter(function (b) { return b.id === a.branch_id; })[0];
+                return '<label class="addr-pick__opt' + (defAddr && a.id === defAddr.id ? ' is-on' : '') + '">' +
+                  '<input type="radio" name="address_id" value="' + a.id + '"' + (defAddr && a.id === defAddr.id ? ' checked' : '') + '>' +
+                  '<span><strong>' + esc(a.label) + (a.is_default ? ' · predeterminada' : '') + '</strong>' +
+                  '<small>' + esc(br ? br.name : 'Oficina por confirmar') + ' · ' + esc(a.city) + '</small></span></label>';
+              }).join('') +
+              '<label class="addr-pick__opt"><input type="radio" name="address_id" value=""><span><strong>Otra dirección</strong><small>Escríbela abajo</small></span></label>' +
+              '</div>' : '') +
               '<div class="field-grid">' +
                 '<label class="field field--full"><span>Nombre y apellido</span><input name="name" required autocomplete="name" value="' + esc(user ? user.name : '') + '" placeholder="María Rodríguez"></label>' +
                 '<label class="field"><span>Correo</span><input type="email" name="email" required autocomplete="email" value="' + esc(user ? user.email : '') + '" placeholder="tu@correo.com"></label>' +
-                '<label class="field"><span>Teléfono / WhatsApp</span><input name="phone" required autocomplete="tel" value="' + esc(prof.phone || '') + '" placeholder="0412 000 0000"></label>' +
+                '<label class="field"><span>Teléfono / WhatsApp</span><input name="phone" required autocomplete="tel" value="' + esc(coPhone) + '" placeholder="0412 000 0000"></label>' +
                 '<label class="field"><span>Estado</span><select name="state" required>' +
                   ['Distrito Capital', 'Miranda', 'Zulia', 'Carabobo', 'Lara', 'Anzoátegui', 'Aragua', 'Táchira', 'Nueva Esparta', 'Bolívar', 'Falcón', 'Monagas', 'Sucre', 'Portuguesa', 'Barinas', 'Mérida', 'Trujillo', 'Yaracuy', 'Guárico', 'Apure', 'Cojedes', 'La Guaira', 'Delta Amacuro', 'Amazonas']
-                    .map((s) => '<option' + (prof.city === s ? ' selected' : '') + '>' + s + '</option>').join('') +
+                    .map((s2) => '<option' + (coState === s2 ? ' selected' : '') + '>' + s2 + '</option>').join('') +
                 '</select></label>' +
-                '<label class="field"><span>Ciudad</span><input name="city" required autocomplete="address-level2" value="' + esc(prof.city && prof.city !== 'Distrito Capital' ? prof.city : '') + '" placeholder="Caracas"></label>' +
-                '<label class="field field--full"><span>Dirección de entrega</span><input name="address" required autocomplete="street-address" value="' + esc(prof.address || '') + '" placeholder="Av. Principal, edificio, piso, apto."></label>' +
+                '<label class="field"><span>Ciudad</span><input name="city" required autocomplete="address-level2" value="' + esc(coCity) + '" placeholder="Caracas"></label>' +
+                '<label class="field field--full"><span>Dirección de entrega</span><input name="address" required autocomplete="street-address" value="' + esc(coAddress) + '" placeholder="Av. Principal, edificio, piso, apto."></label>' +
                 '<label class="field field--full"><span>Punto de referencia <em>(opcional)</em></span><input name="notes" placeholder="Al lado de la farmacia, portón negro…"></label>' +
               '</div>' +
             '</section>' +

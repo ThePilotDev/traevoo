@@ -995,3 +995,11 @@ ul, ol { margin: 0; }
 .panel--danger { border-color: rgba(168, 70, 58, .3); }
 .btn--danger { background: var(--danger); color: #fff; }
 @media (max-width: 720px) { .addr-grid { grid-template-columns: 1fr; } }
+
+.addr-pick { display: grid; gap: 8px; margin-bottom: 14px; }
+.addr-pick__opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 3px; padding: 10px 12px; cursor: pointer; }
+.addr-pick__opt.is-on, .addr-pick__opt:has(input:checked) { border-color: var(--accent); background: var(--sky); }
+.addr-pick__opt input { margin-top: 2px; }
+.addr-pick__opt span { display: flex; flex-direction: column; gap: 2px; }
+.addr-pick__opt strong { font-size: 12px; }
+.addr-pick__opt small { font-size: 11px; color: var(--muted); }

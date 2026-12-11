@@ -70,6 +70,12 @@ async function runZoom() {
   console.log('directorio actualizado a solo Zoom');
 }
 
+async function runUsd() {
+  const sql = await readFile(join(__dirname, 'usd.sql'), 'utf8');
+  await client.query(sql);
+  console.log('columnas de precio renombradas a USD');
+}
+
 async function runAccount() {
   const sql = await readFile(join(__dirname, 'account.sql'), 'utf8');
   await client.query(sql);
@@ -85,7 +91,7 @@ async function runBranches() {
 async function runSeed() {
   const products = await loadCatalog();
   const cols = ['id', 'slug', 'brand', 'title', 'subtitle', 'category', 'condition', 'availability',
-    'price_eur', 'compare_eur', 'image_url', 'specs', 'deliveries', 'featured', 'tags', 'active', 'sort_order'];
+    'price_usd', 'compare_usd', 'image_url', 'specs', 'deliveries', 'featured', 'tags', 'active', 'sort_order'];
 
   let i = 0;
   for (const p of products) {
@@ -101,16 +107,16 @@ async function runSeed() {
        on conflict (id) do update set
          slug=excluded.slug, brand=excluded.brand, title=excluded.title, subtitle=excluded.subtitle,
          category=excluded.category, condition=excluded.condition, availability=excluded.availability,
-         price_eur=excluded.price_eur, compare_eur=excluded.compare_eur, image_url=excluded.image_url,
+         price_usd=excluded.price_usd, compare_usd=excluded.compare_usd, image_url=excluded.image_url,
          specs=excluded.specs, deliveries=excluded.deliveries, featured=excluded.featured,
          tags=excluded.tags, active=excluded.active, sort_order=excluded.sort_order`,
       values
     );
     if (p.cost) {
       await client.query(
-        `insert into public.supplier_costs (product_id, supplier, cost_eur, supplier_url, note)
+        `insert into public.supplier_costs (product_id, supplier, cost_usd, supplier_url, note)
          values ($1,$2,$3,$4,$5)
-         on conflict (product_id, supplier) do update set cost_eur=excluded.cost_eur, supplier_url=excluded.supplier_url`,
+         on conflict (product_id, supplier) do update set cost_usd=excluded.cost_usd, supplier_url=excluded.supplier_url`,
         [p.id, (p.supplier && p.supplier.name) || 'Proveedor', p.cost, (p.supplier && p.supplier.url) || null, (p.supplier && p.supplier.note) || null]
       );
     }
@@ -127,6 +133,7 @@ async function main() {
     else if (cmd === 'auth') await runAuth();
     else if (cmd === 'branches') await runBranches();
     else if (cmd === 'account') await runAccount();
+    else if (cmd === 'usd') await runUsd();
     else if (cmd === 'zoom') await runZoom();
     else if (cmd === 'seed') await runSeed();
     else if (cmd === 'reset') {

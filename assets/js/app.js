@@ -141,6 +141,9 @@
     try { S.state.roles = await ML.SB.roles(); } catch (e) { S.state.roles = []; }
     try { ML.profile = await ML.SB.profile(); } catch (e) { ML.profile = null; }
     try { ML.addresses = await ML.SB.addresses(); } catch (e) { ML.addresses = []; }
+    if ((ML.addresses || []).length && !ML._branches) {
+      try { ML._branches = await ML.SB.branches(); } catch (e) {}
+    }
   }
 
   function collectMeta(fd) {
@@ -659,6 +662,21 @@
     const t = e.target;
     if (t.name === 'delivery') { S.setDelivery(t.value); render(); return; }
     if (t.name === 'pay') { S.setPay(t.value); render(); return; }
+    if (t.name === 'address_id') {
+      const a = (ML.addresses || []).filter(function (x) { return x.id === t.value; })[0];
+      const form = t.closest('form');
+      if (!form) return;
+      const set = function (name, value) { const el = form.querySelector('[name=' + name + ']'); if (el) el.value = value; };
+      if (a) {
+        set('state', a.state);
+        set('city', a.city);
+        set('address', a.address_line || '');
+        if (a.phone) set('phone', a.phone);
+      } else {
+        set('address', '');
+      }
+      return;
+    }
     if (t.getAttribute('data-action') === 'sort') {
       const { q } = parse();
       const base = t.getAttribute('data-base') || '#/tienda';
@@ -910,7 +928,8 @@
         state: String(fd.get('state') || ''),
         city: String(fd.get('city') || '').trim(),
         address: String(fd.get('address') || '').trim(),
-        notes: String(fd.get('notes') || '').trim()
+        notes: String(fd.get('notes') || '').trim(),
+        address_id: String(fd.get('address_id') || '') || null
       };
       S.saveProfile({ phone: customer.phone, city: customer.city, address: customer.address });
       const order = S.createOrder(customer, String(fd.get('pay') || 'pagomovil'));
@@ -983,6 +1002,21 @@
         specs: specs.length ? specs : ['Producto importado', 'Revisado antes de enviar'],
         supplier: { name: suppliers[0] || 'Proveedor por definir', url: suppliers[1] || '', links: suppliers }
       };
+      if (ML.SB && ML.SB.enabled && ML.SB.session && (S.state.roles || []).indexOf('admin') > -1) {
+        const btn = form.querySelector('button[type=submit]');
+        if (btn) btn.disabled = true;
+        const res = await ML.SB.createProduct(product);
+        if (btn) btn.disabled = false;
+        if (!res.ok) {
+          ML.toast('No se pudo guardar: ' + res.error, 'err');
+          return;
+        }
+        const fresh = await ML.SB.products();
+        if (fresh && fresh.length) S.setCatalog(fresh);
+        ML.toast('“' + brand + ' ' + title + '” guardado en Supabase', 'ok');
+        render();
+        return;
+      }
       S.addExtra(product);
       ML.toast('“' + brand + ' ' + title + '” ya está en el catálogo', 'ok');
       render();
