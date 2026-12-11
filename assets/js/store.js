@@ -72,33 +72,54 @@
     isAvailable(p) { return this.maxQty(p) > 0; },
 
     /* ---------- carrito ---------- */
+    variantsOf(p) { return (p.variants || []).filter((v) => v && v.label); },
+    availableVariants(p) { return this.variantsOf(p).filter((v) => v.active !== false); },
+    /** Precio que se muestra: la variante disponible más barata. */
+    fromPrice(p) {
+      const list = this.availableVariants(p);
+      const prices = list.map((v) => Number(v.price) || 0).filter((n) => n > 0);
+      return prices.length ? Math.min.apply(null, prices) : p.price;
+    },
+    hasRange(p) {
+      const prices = this.availableVariants(p).map((v) => Number(v.price) || 0).filter((n) => n > 0);
+      return prices.length > 1 && Math.min.apply(null, prices) !== Math.max.apply(null, prices);
+    },
+    variantOf(p, variantId) {
+      const list = (p.variants || []).filter((v) => v.active !== false);
+      return list.filter((v) => v.id === variantId)[0] || null;
+    },
+    lineKey(id, variantId) { return id + '::' + (variantId || ''); },
     cartLines() {
-      return (this.state.cart || [])
-        .map((l) => { const p = this.byId(l.id); return p ? { p, qty: l.qty } : null; })
-        .filter(Boolean);
+      return (this.state.cart || []).map((l) => {
+        const p = this.byId(l.id);
+        if (!p) return null;
+        const variant = this.variantOf(p, l.variantId);
+        const price = variant && Number(variant.price) ? Number(variant.price) : p.price;
+        return { p, qty: l.qty, variantId: l.variantId || null, variant, price, key: this.lineKey(l.id, l.variantId) };
+      }).filter(Boolean);
     },
     cartCount() { return (this.state.cart || []).reduce((a, l) => a + l.qty, 0); },
-    add(id, qty) {
+    add(id, qty, variantId) {
       const p = this.byId(id);
       if (!p || !this.isAvailable(p)) return false;
       const max = this.maxQty(p);
-      const line = this.state.cart.find((l) => l.id === id);
+      const key = this.lineKey(id, variantId);
+      const line = this.state.cart.find((l) => this.lineKey(l.id, l.variantId) === key);
       if (line) line.qty = Math.min(max, line.qty + (qty || 1));
-      else this.state.cart.push({ id, qty: Math.min(max, qty || 1) });
+      else this.state.cart.push({ id: id, qty: Math.min(max, qty || 1), variantId: variantId || null });
       this.save();
       return true;
     },
-    setQty(id, qty) {
-      const p = this.byId(id);
-      if (!p) return;
-      const max = Math.max(1, this.maxQty(p));
-      const line = this.state.cart.find((l) => l.id === id);
+    setQty(idOrKey, qty) {
+      const line = this.state.cart.find((l) => this.lineKey(l.id, l.variantId) === idOrKey || l.id === idOrKey);
       if (!line) return;
+      const p = this.byId(line.id);
+      const max = Math.max(1, p ? this.maxQty(p) : 1);
       line.qty = Math.max(1, Math.min(max, qty));
       this.save();
     },
-    remove(id) {
-      this.state.cart = this.state.cart.filter((l) => l.id !== id);
+    remove(idOrKey) {
+      this.state.cart = this.state.cart.filter((l) => this.lineKey(l.id, l.variantId) !== idOrKey && l.id !== idOrKey);
       this.save();
     },
     clearCart() { this.state.cart = []; this.save(); },
@@ -116,7 +137,7 @@
 
     totals() {
       const lines = this.cartLines();
-      const subtotal = lines.reduce((a, l) => a + l.p.price * l.qty, 0);
+      const subtotal = lines.reduce((a, l) => a + (l.price || l.p.price) * l.qty, 0);
       const couponOff = this.state.coupon ? subtotal * this.state.coupon.off : 0;
       const pay = this.state.pay || 'pagomovil';
       const usdPay = pay === 'zelle' || pay === 'binance';
@@ -181,7 +202,7 @@
       const order = {
         ref: this.ref(),
         at: new Date().toISOString(),
-        items: t.lines.map((l) => ({ id: l.p.id, title: l.p.title, brand: l.p.brand, img: l.p.img, price: l.p.price, qty: l.qty, availability: l.p.availability })),
+        items: t.lines.map((l) => ({ id: l.p.id, title: l.p.title, brand: l.p.brand, img: (l.variant && l.variant.image) || l.p.img, price: l.price || l.p.price, qty: l.qty, availability: l.p.availability, variant: l.variant ? l.variant.label : null, variantId: l.variantId || null })),
         subtotal: t.subtotal, off: t.off, shipping: t.shipping, deliveryKey: t.deliveryKey,
         total: t.total, rate: rate, totalBs: t.total * rate,
         coupon: this.state.coupon ? this.state.coupon.code : null,

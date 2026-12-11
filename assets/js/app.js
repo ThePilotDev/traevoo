@@ -452,7 +452,8 @@
       e.preventDefault();
       const qtyEl = el.getAttribute('data-qty-target') ? document.getElementById(el.getAttribute('data-qty-target')) : null;
       const qty = qtyEl ? Math.max(1, parseInt(qtyEl.textContent, 10) || 1) : 1;
-      if (S.add(id, qty)) {
+      const variantId = el.getAttribute('data-variant') || '';
+      if (S.add(id, qty, variantId)) {
         ML.toast('Añadido al carrito', 'ok');
         const btn = $('.cart-btn');
         if (btn) { btn.classList.remove('bump'); void btn.offsetWidth; btn.classList.add('bump'); }
@@ -463,7 +464,7 @@
     }
     if (a === 'buy-now') {
       e.preventDefault();
-      if (S.add(id, 1)) location.hash = '#/checkout';
+      if (S.add(id, 1, el.getAttribute('data-variant') || '')) location.hash = '#/checkout';
       return;
     }
     if (a === 'fav') {
@@ -489,11 +490,12 @@
     }
     if (a === 'qty') {
       e.preventDefault();
-      const line = S.state.cart.find((l) => l.id === id);
-      if (line) { S.setQty(id, line.qty + Number(el.getAttribute('data-delta'))); render(); }
+      const key = el.getAttribute('data-key') || id;
+      const line = S.state.cart.find((l) => S.lineKey(l.id, l.variantId) === key || l.id === key);
+      if (line) { S.setQty(key, line.qty + Number(el.getAttribute('data-delta'))); render(); }
       return;
     }
-    if (a === 'remove') { e.preventDefault(); S.remove(id); render(); ML.toast('Quitado del carrito'); return; }
+    if (a === 'remove') { e.preventDefault(); S.remove(el.getAttribute('data-key') || id); render(); ML.toast('Quitado del carrito'); return; }
     if (a === 'coupon-remove') { S.setCoupon(null); render(); return; }
     if (a === 'open-auth') {
       e.preventDefault();
@@ -508,6 +510,47 @@
       $$('.auth-panel').forEach((p) => { p.hidden = p.getAttribute('data-panel') !== tab; });
       const t = $('.auth-modal__title');
       if (t) t.textContent = tab === 'register' ? 'Crea tu cuenta' : 'Bienvenido de vuelta';
+      return;
+    }
+    if (a === 'variant-add') {
+      e.preventDefault();
+      ML._variants = ML._variants || [];
+      ML._variants.push({ id: 'v' + Date.now().toString(36), label: '', condition: 'Como nuevo — sin uso', link: '', backup1: '', backup2: '', cost: 0, price: 0, image: '', active: true });
+      variantsRender();
+      return;
+    }
+    if (a === 'variant-del') {
+      e.preventDefault();
+      (ML._variants || []).splice(Number(el.getAttribute('data-i')), 1);
+      variantsRender();
+      return;
+    }
+    if (a === 'variant-import') {
+      e.preventDefault();
+      const i = Number(el.getAttribute('data-i'));
+      const v = (ML._variants || [])[i];
+      if (!v || !v.link) { ML.toast('Pega el link de la variante', 'err'); return; }
+      el.disabled = true;
+      ebayLookup(v.link).then(function (res) {
+        el.disabled = false;
+        if (!res.ok) { ML.toast(res.d.error || 'No se pudo consultar', 'err'); return; }
+        const d = res.d;
+        const rate = (ML.CONFIG.ebay && ML.CONFIG.ebay.taxRate) || 0;
+        const landed = Math.round(((Number(d.price) || 0) + (Number(d.shipping) || 0) + (Number(d.price) || 0) * rate) * 100) / 100;
+        v.cost = landed;
+        v.price = Math.round(landed * (1 + ((ML.CONFIG.margin || 0.1))) * 100) / 100;
+        if (!v.label) v.label = d.title ? d.title.slice(0, 40) : v.label;
+        if (d.image) v.image = d.image;
+        variantsRender();
+        ML.toast('Variante actualizada: costo ' + ML.fmtUSD(landed), 'ok');
+      });
+      return;
+    }
+    if (a === 'pdp-variant') {
+      e.preventDefault();
+      ML._sel = ML._sel || {};
+      ML._sel[el.getAttribute('data-id')] = el.getAttribute('data-variant');
+      render();
       return;
     }
     if (a === 'adm-img-add') {
@@ -718,6 +761,7 @@
       gallerySet([prod.img].concat(prod.images || []));
       set('img', prod.img || '');
       set('specs', (prod.specs || []).join('\n'));
+      variantsSet(prod.variants || []);
       const savedLinks = prod.links || [];
       ['sup1', 'sup2', 'sup3'].forEach(function (n, i) { set(n, savedLinks[i] && savedLinks[i].url ? savedLinks[i].url : ''); });
       supAnalysis();
@@ -769,6 +813,18 @@
   document.addEventListener('input', function (e) {
     const t = e.target;
     if (t && /^sup[123]$/.test(t.name || '')) supAnalysis();
+    if (t && t.closest && t.closest('#admVariants')) {
+      const card = t.closest('.variant');
+      const i = Number(card.getAttribute('data-i'));
+      const field = t.getAttribute('data-field');
+      if (ML._variants && ML._variants[i] && field) {
+        ML._variants[i][field] = field === 'active' ? t.value !== '0' : t.value;
+        const hidden = $('#admVariantsJson');
+        if (hidden) hidden.value = JSON.stringify(ML._variants);
+        const st = card.querySelector('[data-status]');
+        if (st) st.textContent = variantStatus(ML._variants[i]);
+      }
+    }
   });
 
   document.addEventListener('change', function (e) {
@@ -1108,6 +1164,9 @@
       const slugBase = (brand + ' ' + title).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       const slug = slugBase.slice(0, 48) + '-' + Date.now().toString(36).slice(-4);
       const suppliers = String(fd.get('suppliers') || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const variantsList = (ML._variants || []).filter(function (v) { return v.label || v.link; }).map(function (v) {
+        return { id: v.id, label: v.label, condition: v.condition, link: v.link, backup1: v.backup1, backup2: v.backup2, cost: Number(v.cost) || 0, price: Number(v.price) || 0, image: v.image, active: v.active !== false };
+      });
       const linkList = ['sup1', 'sup2', 'sup3'].map(function (n, i) {
         const url = String(fd.get(n) || '').trim();
         if (!url) return null;
@@ -1129,6 +1188,7 @@
         tags: ['nuevo'],
         specs: specs.length ? specs : ['Producto importado', 'Revisado antes de enviar'],
         links: linkList,
+        variants: variantsList,
         supplier: { name: (linkList[0] && linkList[0].label) || 'Proveedor por definir', url: (linkList[0] && linkList[0].url) || '', links: suppliers }
       };
       const editing = String(fd.get('editing') || '');
@@ -1229,6 +1289,72 @@
     const r = await fetch('/api/ebay/lookup?url=' + encodeURIComponent(link));
     const d = await r.json().catch(function () { return {}; });
     return { ok: r.ok, d: d };
+  }
+
+  /* ---------- variantes (admin) ---------- */
+  function variantStatus(v) {
+    const primary = variantKey(v.link);
+    if (!primary) return '';
+    const others = [v.backup1, v.backup2].filter(Boolean);
+    if (!others.length) return '';
+    const keys = others.map(variantKey).filter(Boolean);
+    const same = keys.every(function (k) { return k.key === primary.key; });
+    if (same) return 'Respaldos de la misma variante: seguros.';
+    const sameItem = keys.every(function (k) { return k.id === primary.id; });
+    return sameItem ? 'Ojo: los respaldos son otra variante (color o talla).' : 'Ojo: los respaldos son otro artículo.';
+  }
+
+  function variantsRender() {
+    const box = $('#admVariants');
+    if (!box) return;
+    const list = ML._variants || [];
+    box.innerHTML = list.map(function (v, i) {
+      const conds = ['Nuevo — sellado', 'Nuevo — caja abierta', 'Como nuevo — sin uso', 'Reacondicionado oficial', 'Usado — excelente estado', 'Usado — buen estado'];
+      return '<div class="variant" data-i="' + i + '">' +
+        '<div class="variant__head">' +
+          '<input data-field="label" value="' + ML.esc(v.label || '') + '" placeholder="Ej: Titanium Gray · 256 GB">' +
+          '<button type="button" data-action="variant-del" data-i="' + i + '" aria-label="Quitar variante">×</button>' +
+        '</div>' +
+        '<div class="variant__grid">' +
+          '<label><span>Condición</span><select data-field="condition">' +
+            conds.map(function (c) { return '<option' + (v.condition === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') +
+          '</select></label>' +
+          '<label><span>Costo US$</span><input data-field="cost" type="number" min="0" step="0.01" value="' + (Number(v.cost) || '') + '"></label>' +
+          '<label><span>Precio US$</span><input data-field="price" type="number" min="0" step="0.01" value="' + (Number(v.price) || '') + '"></label>' +
+          '<label><span>Stock</span><select data-field="active"><option value="1"' + (v.active === false ? '' : ' selected') + '>Disponible</option><option value="0"' + (v.active === false ? ' selected' : '') + '>Agotada</option></select></label>' +
+        '</div>' +
+        '<input data-field="link" value="' + ML.esc(v.link || '') + '" placeholder="Link del artículo con su variante">' +
+        '<div class="variant__backups">' +
+          '<input data-field="backup1" value="' + ML.esc(v.backup1 || '') + '" placeholder="Respaldo 1">' +
+          '<input data-field="backup2" value="' + ML.esc(v.backup2 || '') + '" placeholder="Respaldo 2">' +
+        '</div>' +
+        '<input data-field="image" value="' + ML.esc(v.image || '') + '" placeholder="Foto de esta variante (opcional)">' +
+        '<div class="variant__foot">' +
+          '<button type="button" class="btn btn--line btn--sm" data-action="variant-import" data-i="' + i + '">Traer precio y foto</button>' +
+          '<small class="hint" data-status>' + ML.esc(variantStatus(v)) + '</small>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    const hidden = $('#admVariantsJson');
+    if (hidden) hidden.value = JSON.stringify(list);
+  }
+
+  function variantsSet(list) {
+    ML._variants = (list || []).map(function (v, i) {
+      return {
+        id: v.id || 'v' + (i + 1) + '-' + Date.now().toString(36).slice(-3),
+        label: v.label || '',
+        condition: v.condition || 'Como nuevo — sin uso',
+        link: v.link || '',
+        backup1: v.backup1 || '',
+        backup2: v.backup2 || '',
+        cost: Number(v.cost) || 0,
+        price: Number(v.price) || 0,
+        image: v.image || '',
+        active: v.active !== false
+      };
+    });
+    variantsRender();
   }
 
   /* ---------- galería de fotos (admin) ---------- */

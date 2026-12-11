@@ -330,6 +330,7 @@
           img: r.image_url || 'assets/img/placeholder.svg',
           images: Array.isArray(r.images) ? r.images : [],
           links: Array.isArray(r.links) ? r.links : [],
+          variants: Array.isArray(r.variants) ? r.variants : [],
           specs: Array.isArray(r.specs) ? r.specs : [],
           delivery: r.deliveries || ['express', 'smart'],
           featured: !!r.featured, tags: r.tags || [],
@@ -358,6 +359,7 @@
         image_url: p.img || '',
         images: Array.isArray(p.images) ? p.images : [],
         links: Array.isArray(p.links) ? p.links : [],
+        variants: Array.isArray(p.variants) ? p.variants : [],
         specs: Array.isArray(p.specs) ? p.specs : [],
         deliveries: Array.isArray(p.delivery) && p.delivery.length ? p.delivery : ['express', 'smart'],
         featured: false,
@@ -412,6 +414,7 @@
         if (patch.compare_usd !== undefined) body.compare_usd = patch.compare_usd ? Number(patch.compare_usd) : null;
         if (patch.images) body.images = patch.images;
         if (patch.links) body.links = patch.links;
+        if (patch.variants) body.variants = patch.variants;
         if (patch.specs) body.specs = patch.specs;
         if (patch.deliveries) body.deliveries = patch.deliveries;
         if (patch.active !== undefined) body.active = !!patch.active;

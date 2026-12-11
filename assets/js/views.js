@@ -36,9 +36,9 @@
         '<p class="card__meta">' + esc(p.cond) + ' <i>·</i> ' + SHORT[p.availability] + '</p>' +
         '<div class="card__price">' +
           '<span class="card__off">-' + F.discount + '%</span>' +
-          '<span class="card__eur">' + usd(p.price) + '</span>' +
+          '<span class="card__eur">' + (S.hasRange(p) ? 'desde ' : '') + usd(S.fromPrice(p)) + '</span>' +
           (showRef && p.compare ? '<span class="card__ref">Ref. ' + usd(p.compare) + '</span>' : '') +
-          '<span class="card__bs">' + bs(F.bs(p.price)) + '</span>' +
+          '<span class="card__bs">' + bs(F.bs(S.fromPrice(p))) + '</span>' +
         '</div>' +
         '<p class="card__deliv">' + delivText(p) + '</p>' +
       '</div>' +
@@ -345,6 +345,13 @@
     if (!p) {
       return { title: 'No encontrado — Traevoo', html: '<div class="container page-pad"><div class="empty"><span class="empty__mark">' + ico('search') + '</span><h2>Esa pieza ya no está</h2><p>Puede que se haya agotado. Mira lo que hay hoy en la tienda.</p><a class="btn btn--primary" href="#/tienda">Ir a la tienda</a></div></div>', cleanup: null };
     }
+    const variants = S.variantsOf(p);
+    const available = S.availableVariants(p);
+    const selId = (ML._sel && ML._sel[p.id]) || (available[0] && available[0].id) || null;
+    const sel = variants.filter((v) => v.id === selId)[0] || null;
+    const price = sel ? (Number(sel.price) || p.price) : S.fromPrice(p);
+    const img = (sel && sel.image) ? sel.image : p.img;
+    const range = S.hasRange(p);
     const fav = S.isFav(p.id);
     const a = availOf(p);
     const soldout = !S.isAvailable(p);
@@ -359,7 +366,7 @@
         '<div class="pdp">' +
           '<div class="pdp__gallery">' +
             '<div class="gallery" id="gallery">' +
-              '<div class="gallery__main" id="galleryMain"><img src="' + p.img + '" alt="' + esc(p.brand + ' ' + p.title) + '"></div>' +
+              '<div class="gallery__main" id="galleryMain"><img src="' + img + '" alt="' + esc(p.brand + ' ' + p.title) + '"></div>' +
               '<div class="gallery__thumbs">' +
                 '<button class="thumb is-on" data-thumb="0" aria-label="Vista principal"><img src="' + p.img + '" alt=""></button>' +
                 '<button class="thumb" data-thumb="1" aria-label="Detalle"><img src="' + p.img + '" alt="" class="is-crop"></button>' +
@@ -374,11 +381,17 @@
             '<p class="pdp__sub">' + esc(p.sub) + '</p>' +
 
             '<div class="pdp__status"><span class="dot-tone dot-tone--' + a.tone + '"></span>' + a.label + '<i>·</i>' + esc(p.cond) + '</div>' +
+            (variants.length
+              ? '<div class="pdp__variants">' + variants.map((v) => {
+                  const off = v.active === false;
+                  return '<button type="button" class="variant-chip' + (v.id === selId ? ' is-on' : '') + (off ? ' is-off' : '') + '" data-action="pdp-variant" data-id="' + p.id + '" data-variant="' + v.id + '"' + (off ? ' disabled' : '') + '>' + esc(v.label) + (off ? ' · agotado' : '') + '</button>';
+                }).join('') + '</div>'
+              : '') +
 
             '<div class="pdp__price">' +
-              '<div class="pdp__price-row"><span class="pdp__eur">' + usd(p.price) + '</span>' + (p.compare ? '<span class="pdp__ref">Ref. ' + usd(p.compare) + '</span>' : '') + '</div>' +
-              '<div class="pdp__bs">' + bs(F.bs(p.price)) + '</div>' +
-              '<div class="pdp__off">' + ico('tag') + ' Pagando en divisas: <strong>-' + F.discount + '%</strong> · ' + usd(F.net(p.price)) + '</div>' +
+              '<div class="pdp__price-row"><span class="pdp__eur">' + (range ? 'desde ' : '') + usd(price) + '</span>' + (p.compare ? '<span class="pdp__ref">Ref. ' + usd(p.compare) + '</span>' : '') + '</div>' +
+              '<div class="pdp__bs">' + bs(F.bs(price)) + '</div>' +
+              '<div class="pdp__off">' + ico('tag') + ' Pagando en divisas: <strong>-' + F.discount + '%</strong> · ' + usd(F.net(price)) + '</div>' +
               '<div class="pdp__rate">' + ico('tag') + ' Tasa USDT del ' + ML.dateLong(F.rate ? F.rate.at : Date.now()) + ' · ' + rate(F.applied) + ' Bs/US$' + (p.compare ? ' · Referencia del fabricante: ' + usd(p.compare) : '') + '</div>' +
             '</div>' +
 
@@ -394,7 +407,7 @@
               ? '<div class="pdp__soldout">' + ico('clock') + '<div><strong>Temporalmente agotado</strong><p>Escríbenos y te avisamos cuando vuelva, o buscamos una alternativa.</p></div></div>'
               : '<div class="pdp__actions">' +
                   '<div class="qty"><button type="button" data-action="pdp-qty" data-id="' + p.id + '" data-delta="-1" aria-label="Quitar uno">' + ico('minus') + '</button><span id="pdpQty">1</span><button type="button" data-action="pdp-qty" data-id="' + p.id + '" data-delta="1" aria-label="Añadir uno">' + ico('plus') + '</button></div>' +
-                  '<button class="btn btn--primary btn--grow" data-action="add" data-id="' + p.id + '" data-qty-target="pdpQty">Añadir al carrito</button>' +
+                  '<button class="btn btn--primary btn--grow" data-action="add" data-id="' + p.id + '" data-variant="' + (selId || '') + '" data-qty-target="pdpQty">Añadir al carrito</button>' +
                   '<button class="btn-icon' + (fav ? ' is-on' : '') + '" data-action="fav" data-id="' + p.id + '" aria-label="Guardar" aria-pressed="' + fav + '">' + ico('heart') + '</button>' +
                 '</div>') +
 
@@ -470,21 +483,21 @@
           '<div class="cart-lines">' +
             t.lines.map((l) =>
               '<article class="cart-line">' +
-                '<a class="cart-line__img" href="#/p/' + l.p.slug + '"><img src="' + l.p.img + '" alt="' + esc(l.p.title) + '"></a>' +
+                '<a class="cart-line__img" href="#/p/' + l.p.slug + '"><img src="' + ((l.variant && l.variant.image) || l.p.img) + '" alt="' + esc(l.p.title) + '"></a>' +
                 '<div class="cart-line__body">' +
                   '<span class="cart-line__brand">' + esc(l.p.brand) + '</span>' +
-                  '<h2><a href="#/p/' + l.p.slug + '">' + esc(l.p.title) + '</a></h2>' +
-                  '<p class="muted">' + esc(l.p.cond) + ' · ' + SHORT[l.p.availability] + '</p>' +
+                  '<h2><a href="#/p/' + l.p.slug + '">' + esc(l.p.title) + (l.variant ? ' · ' + esc(l.variant.label) : '') + '</a></h2>' +
+                  '<p class="muted">' + esc((l.variant && l.variant.condition) || l.p.cond) + ' · ' + SHORT[l.p.availability] + '</p>' +
                   '<div class="qty qty--sm">' +
-                    '<button type="button" data-action="qty" data-id="' + l.p.id + '" data-delta="-1" aria-label="Quitar uno">' + ico('minus') + '</button>' +
+                    '<button type="button" data-action="qty" data-id="' + l.p.id + '" data-key="' + l.key + '" data-delta="-1" aria-label="Quitar uno">' + ico('minus') + '</button>' +
                     '<span>' + l.qty + '</span>' +
-                    '<button type="button" data-action="qty" data-id="' + l.p.id + '" data-delta="1" aria-label="Añadir uno">' + ico('plus') + '</button>' +
+                    '<button type="button" data-action="qty" data-id="' + l.p.id + '" data-key="' + l.key + '" data-delta="1" aria-label="Añadir uno">' + ico('plus') + '</button>' +
                   '</div>' +
                 '</div>' +
                 '<div class="cart-line__end">' +
-                  '<strong>' + usd(l.p.price * l.qty) + '</strong>' +
-                  '<span class="mono">' + bs(F.bs(l.p.price * l.qty)) + '</span>' +
-                  '<button class="cart-line__del" data-action="remove" data-id="' + l.p.id + '" aria-label="Quitar ' + esc(l.p.title) + '">' + ico('trash') + '</button>' +
+                  '<strong>' + usd((l.price || l.p.price) * l.qty) + '</strong>' +
+                  '<span class="mono">' + bs(F.bs((l.price || l.p.price) * l.qty)) + '</span>' +
+                  '<button class="cart-line__del" data-action="remove" data-id="' + l.p.id + '" data-key="' + l.key + '" aria-label="Quitar ' + esc(l.p.title) + '">' + ico('trash') + '</button>' +
                 '</div>' +
               '</article>').join('') +
             '<a class="sec-link sec-link--back" href="#/tienda">' + ico('arrow') + ' Seguir comprando</a>' +
@@ -620,7 +633,7 @@
             '<div class="lock" id="lockBox"><span>Tasa bloqueada</span><strong id="lockTimer">--:--</strong><small>' + rate(lockRate) + ' Bs/US$</small></div>' +
             '<h2 class="summary__title">Tu pedido</h2>' +
             '<ul class="mini-lines">' +
-              t.lines.map((l) => '<li><img src="' + l.p.img + '" alt=""><span>' + esc(l.p.title) + '<small>×' + l.qty + '</small></span><span>' + usd(l.p.price * l.qty) + '</span></li>').join('') +
+              t.lines.map((l) => '<li><img src="' + ((l.variant && l.variant.image) || l.p.img) + '" alt=""><span>' + esc(l.p.title) + (l.variant ? ' · ' + esc(l.variant.label) : '') + '<small>×' + l.qty + '</small></span><span>' + usd((l.price || l.p.price) * l.qty) + '</span></li>').join('') +
             '</ul>' +
             '<div class="summary__row"><span>Subtotal</span><span>' + usd(t.subtotal) + '</span></div>' +
             (t.couponOff ? '<div class="summary__row summary__row--off"><span>Descuento ' + t.coupon.code + '</span><span>−' + usd(t.couponOff) + '</span></div>' : '') +
@@ -1031,6 +1044,12 @@
               '<label class="field field--full"><span>Descripción corta</span><input name="sub" placeholder="Audífonos con cancelación de ruido"></label>' +
               '<input type="hidden" name="img" id="admImg" value="">' +
               '<input type="hidden" name="images" id="admImages" value="[]">' +
+              '<div class="field field--full"><span>Variantes (color, talla, capacidad…)</span>' +
+                '<div class="variants" id="admVariants"></div>' +
+                '<button class="btn btn--line btn--sm" type="button" data-action="variant-add">Agregar variante</button>' +
+                '<small class="hint">Son alternativas, no se suman. La ficha muestra el precio de la más barata disponible.</small>' +
+                '<input type="hidden" name="variants" id="admVariantsJson" value="[]">' +
+              '</div>' +
               '<div class="field field--full"><span>Fotos del producto</span>' +
                 '<div class="img-manager">' +
                   '<div class="img-manager__grid" id="admGallery"></div>' +
