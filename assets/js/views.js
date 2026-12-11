@@ -1,4 +1,4 @@
-﻿/* =========================================================
+/* =========================================================
    TRAEVOO — vistas
    ========================================================= */
 (function () {
@@ -734,13 +734,25 @@
     if (tab === 'favs') {
       body = favs.length ? grid(favs) : '<div class="empty"><span class="empty__mark">' + ico('heart') + '</span><h2>Sin favoritos todavía</h2><p>Toca el corazón de una pieza para guardarla aquí.</p><a class="btn btn--primary" href="#/tienda">Explorar tienda</a></div>';
     } else if (tab === 'datos') {
-      body = '<form class="panel panel--form" data-form="profile">' +
+      const prof = ML.profile || {};
+      const branch = (ML._branches || []).filter(function (b) { return b.id === prof.branch_id; })[0];
+      const carrierName = { mrw: 'MRW', zoom: 'Zoom', tealca: 'Tealca' }[prof.carrier] || '—';
+      const facts = '<div class="profile-facts">' +
+        [['Cédula', prof.cedula || '—'], ['Agencia', carrierName], ['Retiro', branch ? branch.name : 'Por confirmar'], ['Rol', (S.state.roles || ['cliente']).join(', ')]]
+          .map(function (r) { return '<div><span>' + r[0] + '</span><strong>' + esc(r[1]) + '</strong></div>'; }).join('') +
+      '</div>';
+      body = facts + '<form class="panel panel--form" data-form="profile">' +
         '<h2 class="panel__title">' + ico('user') + ' Tus datos</h2>' +
         '<div class="field-grid">' +
           '<label class="field"><span>Nombre</span><input name="name" value="' + esc(user.name) + '"></label>' +
           '<label class="field"><span>Correo</span><input value="' + esc(user.email) + '" disabled></label>' +
-          '<label class="field"><span>Teléfono</span><input name="phone" value="' + esc(S.state.profile.phone) + '" placeholder="0412 000 0000"></label>' +
-          '<label class="field"><span>Ciudad</span><input name="city" value="' + esc(S.state.profile.city) + '" placeholder="Caracas"></label>' +
+          '<label class="field"><span>Cédula</span><input name="cedula" value="' + esc(prof.cedula || '') + '" placeholder="V-12345678"></label>' +
+          '<label class="field"><span>Teléfono</span><input name="phone" value="' + esc(prof.phone || S.state.profile.phone) + '" placeholder="0412 000 0000"></label>' +
+          '<label class="field"><span>Agencia de entrega</span><select name="carrier">' +
+            [['', 'Sin preferencia'], ['mrw', 'MRW'], ['zoom', 'Zoom'], ['tealca', 'Tealca']]
+              .map(function (c) { return '<option value="' + c[0] + '"' + (prof.carrier === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') +
+          '</select></label>' +
+          '<label class="field"><span>Ciudad</span><input name="city" value="' + esc(prof.city || S.state.profile.city) + '" placeholder="Caracas"></label>' +
           '<label class="field field--full"><span>Dirección</span><input name="address" value="' + esc(S.state.profile.address) + '" placeholder="Av. Principal, edificio, piso, apto."></label>' +
         '</div>' +
         '<div class="form-actions"><button class="btn btn--primary" type="submit">Guardar cambios</button><button class="btn btn--line" type="button" data-action="logout">Cerrar sesión</button></div>' +
@@ -1015,6 +1027,18 @@
     }
 
     return { title: 'Panel — Traevoo', html, mount, cleanup: null };
+  };
+
+
+  /* =======================================================
+     ACCESO RESTRINGIDO
+     ======================================================= */
+  V.denied = function () {
+    return {
+      title: 'Acceso restringido — Traevoo',
+      html: '<div class="container page-pad"><div class="empty"><span class="empty__mark">' + ico('lock') + '</span><h1>Acceso restringido</h1><p>Esta sección es solo para administradores. Si necesitas entrar, pide que activen tu rol.</p><a class="btn btn--primary" href="#/">Volver al inicio</a></div></div>',
+      cleanup: null
+    };
   };
 
   ML.Views = V;

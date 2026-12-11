@@ -118,4 +118,16 @@ Todo el detalle está en `BRAND.md`.
 - [x] Logs y monitoreo de errores (`client_errors`, `telemetry.js`, `rpc/health`)
 - [x] Despliegue automático y rollback (`.github/workflows/deploy.yml`, `tools/rollback.mjs`)
 
+## 10. Cuentas
+
+- [x] Registro con correo y contraseña (nombre, cédula, teléfono, agencia, términos)
+- [x] Inicio de sesión con Google (OAuth real en los dos proyectos)
+- [x] Verificación de correo (Supabase + reenvío desde la app)
+- [x] Recuperación y restablecimiento de contraseña
+- [x] Sesión con refresh automático y cierre en el servidor
+- [x] Espera progresiva tras intentos fallidos (además del límite de Supabase)
+- [x] Roles `customer`, `support`, `admin`; panel solo para admin
+- [ ] 2FA para administradores (pendiente, TOTP de Supabase)
+- [ ] Importador de agencias para completar el directorio
+
 Al añadir una pieza nueva, actualiza esta lista y, si cambia una regla, `BRAND.md` primero.

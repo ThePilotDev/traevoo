@@ -224,6 +224,51 @@ node supabase/db.mjs seed       # 19 productos desde data.js
 
 ---
 
+## Cuentas y roles
+
+### Flujo
+
+| Paso | Cómo funciona |
+|---|---|
+| Registro | Correo + contraseña, nombre, cédula, teléfono, agencia (MRW/Zoom/Tealca), estado, ciudad y agencia de retiro; términos obligatorios |
+| Verificación | Supabase envía el correo; la app muestra «revisa tu correo» con opción de reenviar |
+| Google | OAuth real; el perfil se crea igual, y los datos faltantes se completan en Mi cuenta → Datos |
+| Recuperación | Enlace por correo → la app abre el formulario de contraseña nueva |
+| Sesión | Token con refresh automático; si vence, se refresca y se repite la petición |
+| Cierre | `POST /auth/v1/logout` y limpieza local |
+
+### Roles
+
+`customer` se asigna al registrarse. `support` y `admin` se otorgan a mano:
+
+```bash
+node supabase/roles.mjs list
+node supabase/roles.mjs set tu@correo.com admin
+node supabase/roles.mjs set soporte@traevoo.com support
+```
+
+- `admin`: entra a `#/admin`, gestiona catálogo, costos y solicitudes.
+- `support`: puede leer pedidos y solicitudes (las políticas ya lo contemplan; falta la pantalla).
+- `customer`: solo lo suyo.
+
+El panel `#/admin` responde «Acceso restringido» si el usuario no tiene rol `admin`.
+
+### Agencias
+
+`public.branches` guarda el directorio: transportista, estado, ciudad, nombre, dirección y teléfono. Vienen cargadas 14 agencias de Caracas y Petare (Tealca, MRW y Zoom) desde sus directorios públicos. El formulario filtra por transportista → estado → ciudad → agencia.
+
+Si una ciudad no tiene agencias cargadas, el registro queda como «Por confirmar al despachar» en vez de inventar una oficina. Para completar el directorio hay que importar el resto (pendiente: importador CSV en el panel).
+
+### Seguridad
+
+- Contraseñas gestionadas por Supabase (bcrypt); la app nunca las almacena.
+- Límite de intentos de Supabase + espera progresiva en el cliente tras 3 fallos (30 s, 60 s, 90 s…).
+- RLS en todas las tablas: el perfil y los favoritos solo los ve su dueño.
+- La publishable key puede viajar al navegador; la `sb_secret_…` vive solo en `.env` y en funciones de servidor.
+- 2FA para administradores queda pendiente (Supabase lo soporta con TOTP).
+
+---
+
 ## Operación
 
 ### Entornos

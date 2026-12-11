@@ -58,6 +58,18 @@ async function runOps() {
   console.log('storage, cola, errores y cron aplicados');
 }
 
+async function runAuth() {
+  const sql = await readFile(join(__dirname, 'auth.sql'), 'utf8');
+  await client.query(sql);
+  console.log('perfiles, roles y agencias aplicados');
+}
+
+async function runBranches() {
+  const sql = await readFile(join(__dirname, 'branches.sql'), 'utf8');
+  await client.query(sql);
+  console.log('directorio de agencias cargado');
+}
+
 async function runSeed() {
   const products = await loadCatalog();
   const cols = ['id', 'slug', 'brand', 'title', 'subtitle', 'category', 'condition', 'availability',
@@ -100,6 +112,8 @@ async function main() {
   try {
     if (cmd === 'schema') await runSchema();
     else if (cmd === 'ops') await runOps();
+    else if (cmd === 'auth') await runAuth();
+    else if (cmd === 'branches') await runBranches();
     else if (cmd === 'seed') await runSeed();
     else if (cmd === 'reset') {
       await client.query('drop table if exists public.favorites, public.orders, public.requests, public.newsletter, public.profiles, public.supplier_costs, public.products, public.admins cascade;');

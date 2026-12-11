@@ -40,7 +40,10 @@
     if (path === '/solicitar') return V.request(q);
     if (path === '/ayuda') return V.help(q);
     if (path.indexOf('/legal') === 0) return V.legal(q);
-    if (path === '/admin') return V.admin(q);
+    if (path === '/admin') {
+      if (ML.SB && ML.SB.enabled && (!S.state.user || (S.state.roles || []).indexOf('admin') < 0)) return V.denied(q);
+      return V.admin(q);
+    }
     return {
       title: 'No encontrado — Traevoo',
       html: '<div class="container page-pad"><div class="empty empty--big"><span class="empty__mark">' + ML.icon('search') + '</span><h1>Esta página no existe</h1><p>Pero la tienda sí. Pasa por ahí.</p><a class="btn btn--primary" href="#/">Volver al inicio</a></div></div>',
@@ -114,38 +117,231 @@
     return '<svg viewBox="6 9 20 16.2" aria-hidden="true"><path d="M9 9H23A3 3 0 0 1 26 12A3 3 0 0 1 23 15H9A3 3 0 0 1 6 12A3 3 0 0 1 9 9Z" fill="currentColor"/><path d="M13.2 9H18.8V22.4A2.8 2.8 0 0 1 13.2 22.4Z" fill="currentColor"/><path d="M21 9H23A3 3 0 0 1 26 12A3 3 0 0 1 23 15H21Z" fill="#5B79E6"/></svg>';
   }
 
-  function openAuth(tab) {
-    const active = tab === 'register' ? 'register' : 'login';
+  async function loadIdentity() {
+    if (!ML.SB || !ML.SB.enabled || !ML.SB.session) { S.state.roles = []; ML.profile = null; return; }
+    try { S.state.roles = await ML.SB.roles(); } catch (e) { S.state.roles = []; }
+    try { ML.profile = await ML.SB.profile(); } catch (e) { ML.profile = null; }
+  }
+
+  function collectMeta(fd) {
+    return {
+      name: String(fd.get('name') || '').trim(),
+      cedula: String(fd.get('cedula') || '').trim().toUpperCase().replace(/\s+/g, ''),
+      phone: String(fd.get('phone') || '').trim(),
+      carrier: String(fd.get('carrier') || ''),
+      state: String(fd.get('state') || ''),
+      city: String(fd.get('city') || ''),
+      branch_id: String(fd.get('branch_id') || ''),
+      terms: !!fd.get('terms')
+    };
+  }
+
+  function showConfirm(email) {
+    ML.openModal(
+      '<div class="auth-modal auth-modal--center">' +
+        '<button class="modal__x" data-action="close-modal" aria-label="Cerrar">' + ML.icon('x') + '</button>' +
+        '<span class="order-hero__check">' + ML.icon('mail') + '</span>' +
+        '<h2 class="auth-modal__title">Revisa tu correo</h2>' +
+        '<p class="auth-copy">Te enviamos un enlace de confirmación a <strong>' + ML.esc(email) + '</strong>. Ábrelo para activar la cuenta y poder entrar.</p>' +
+        '<button class="btn btn--primary btn--block" data-action="resend" data-email="' + ML.esc(email) + '">Reenviar el correo</button>' +
+        '<button class="btn btn--line btn--block" data-action="auth-go" data-view="login" style="margin-top:8px">Ya lo confirmé, entrar</button>' +
+        '<p class="auth-demo">' + ML.icon('lock') + ' Si no llega en 5 minutos, revisa spam o escríbenos.</p>' +
+      '</div>',
+      { label: 'Confirma tu correo', cls: 'modal--auth' }
+    );
+  }
+
+  const STATES = ['Amazonas', 'Anzoátegui', 'Apure', 'Aragua', 'Barinas', 'Bolívar', 'Carabobo', 'Cojedes', 'Delta Amacuro', 'Distrito Capital', 'Falcón', 'Guárico', 'La Guaira', 'Lara', 'Mérida', 'Miranda', 'Monagas', 'Nueva Esparta', 'Portuguesa', 'Sucre', 'Táchira', 'Trujillo', 'Yaracuy', 'Zulia'];
+  const CARRIERS = [['tealca', 'Tealca'], ['mrw', 'MRW'], ['zoom', 'Zoom']];
+  const GUARD_KEY = 'traevoo.auth.guard';
+
+  function authMsg(msg, kind) {
+    const el = $('#authMsg');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.hidden = !msg;
+    el.className = 'auth-msg' + (kind ? ' auth-msg--' + kind : '');
+  }
+
+  function guardRead() {
+    try { return JSON.parse(localStorage.getItem(GUARD_KEY) || '{}'); } catch (e) { return {}; }
+  }
+  function guardWrite(g) { try { localStorage.setItem(GUARD_KEY, JSON.stringify(g)); } catch (e) {} }
+  function guardLeft(email) {
+    const g = guardRead();
+    if (!g.email || g.email !== email || !g.until) return 0;
+    return Math.max(0, g.until - Date.now());
+  }
+  function guardFail(email) {
+    const g = guardRead();
+    const now = Date.now();
+    const count = (g.email === email ? (g.count || 0) : 0) + 1;
+    const until = count >= 3 ? now + Math.min(300000, 30000 * (count - 2)) : 0;
+    guardWrite({ email: email, count: count, until: until });
+    return count;
+  }
+  function guardClear() { guardWrite({}); }
+
+  function authTabs(view) {
+    return '<div class="auth-tabs" id="authTabs">' +
+      '<button class="auth-tab' + (view === 'login' ? ' is-on' : '') + '" data-action="auth-go" data-view="login">Entrar</button>' +
+      '<button class="auth-tab' + (view === 'register' ? ' is-on' : '') + '" data-action="auth-go" data-view="register">Crear cuenta</button>' +
+    '</div>';
+  }
+
+  function authPanelLogin() {
+    return '<div class="auth-panel" data-panel="login">' +
+      '<form data-form="auth" data-mode="login">' +
+        '<label class="field"><span>Correo</span><input type="email" name="email" required placeholder="tu@correo.com" autocomplete="email"></label>' +
+        '<label class="field"><span>Contraseña</span><input type="password" name="pass" required minlength="6" placeholder="Tu contraseña" autocomplete="current-password"></label>' +
+        '<button class="btn btn--primary btn--block" type="submit">Entrar ' + ML.icon('arrow') + '</button>' +
+        '<button class="link-more" type="button" data-action="auth-go" data-view="forgot" style="align-self:flex-start">¿Olvidaste tu contraseña?</button>' +
+      '</form>' +
+    '</div>';
+  }
+
+  function authPanelRegister() {
+    return '<div class="auth-panel" data-panel="register" hidden>' +
+      '<form data-form="auth" data-mode="register">' +
+        '<div class="field-grid">' +
+          '<label class="field field--full"><span>Nombre y apellido</span><input name="name" required autocomplete="name" placeholder="María Rodríguez"></label>' +
+          '<label class="field"><span>Cédula</span><input name="cedula" required placeholder="V-12345678" autocomplete="off"></label>' +
+          '<label class="field"><span>Teléfono</span><input name="phone" required autocomplete="tel" placeholder="0414 123 4567"></label>' +
+          '<label class="field field--full"><span>Correo</span><input type="email" name="email" required autocomplete="email" placeholder="tu@correo.com"></label>' +
+          '<label class="field field--full"><span>Contraseña</span><input type="password" name="pass" required minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="new-password"></label>' +
+        '</div>' +
+        '<span class="auth-sep">¿Dónde quieres recibir?</span>' +
+        '<div class="field-grid">' +
+          '<label class="field"><span>Agencia</span><select name="carrier" id="regCarrier">' +
+            CARRIERS.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('') +
+          '</select></label>' +
+          '<label class="field"><span>Estado</span><select name="state" id="regState">' +
+            STATES.map(function (s) { return '<option>' + s + '</option>'; }).join('') +
+          '</select></label>' +
+          '<label class="field field--full"><span>Ciudad</span><select name="city" id="regCity"></select></label>' +
+          '<label class="field field--full"><span>Agencia de retiro</span><select name="branch_id" id="regBranch"></select></label>' +
+        '</div>' +
+        '<p class="hint" id="regBranchNote" hidden></p>' +
+        '<label class="check"><input type="checkbox" name="terms" required><span>Acepto los <a href="#/legal#terminos" target="_blank">términos</a> y la <a href="#/legal#privacidad" target="_blank">política de privacidad</a>.</span></label>' +
+        '<button class="btn btn--primary btn--block" type="submit">Crear cuenta ' + ML.icon('arrow') + '</button>' +
+      '</form>' +
+    '</div>';
+  }
+
+  function authPanelForgot() {
+    return '<div class="auth-panel" data-panel="forgot" hidden>' +
+      '<form data-form="auth" data-mode="forgot">' +
+        '<p class="auth-copy">Escribe tu correo y te enviamos un enlace para crear una contraseña nueva.</p>' +
+        '<label class="field"><span>Correo</span><input type="email" name="email" required autocomplete="email" placeholder="tu@correo.com"></label>' +
+        '<button class="btn btn--primary btn--block" type="submit">Enviar enlace ' + ML.icon('mail') + '</button>' +
+        '<button class="link-more" type="button" data-action="auth-go" data-view="login" style="align-self:flex-start">Volver a entrar</button>' +
+      '</form>' +
+    '</div>';
+  }
+
+  function authPanelReset() {
+    return '<div class="auth-panel" data-panel="reset" hidden>' +
+      '<form data-form="auth" data-mode="reset">' +
+        '<p class="auth-copy">Crea una contraseña nueva para tu cuenta.</p>' +
+        '<label class="field"><span>Contraseña nueva</span><input type="password" name="pass" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>' +
+        '<label class="field"><span>Repite la contraseña</span><input type="password" name="pass2" required minlength="8" autocomplete="new-password" placeholder="Otra vez"></label>' +
+        '<button class="btn btn--primary btn--block" type="submit">Guardar contraseña</button>' +
+      '</form>' +
+    '</div>';
+  }
+
+  function openAuth(view, opts) {
+    const v = view || 'login';
+    ML._authView = v;
     ML.openModal(
       '<div class="auth-modal">' +
         '<button class="modal__x" data-action="close-modal" aria-label="Cerrar">' + ML.icon('x') + '</button>' +
         '<div class="auth-modal__brand"><span class="logo__mark-sm">' + brandMark() + '</span><span>traevoo</span></div>' +
-        '<h2 class="auth-modal__title">' + (active === 'register' ? 'Crea tu cuenta' : 'Bienvenido de vuelta') + '</h2>' +
-        '<p class="auth-modal__sub">Para seguir tus pedidos y guardar lo que te gusta.</p>' +
-        '<div class="auth-tabs"><button class="auth-tab' + (active === 'login' ? ' is-on' : '') + '" data-action="auth-tab" data-tab="login">Entrar</button><button class="auth-tab' + (active === 'register' ? ' is-on' : '') + '" data-action="auth-tab" data-tab="register">Crear cuenta</button></div>' +
-        '<div class="auth-panel" data-panel="login"' + (active === 'login' ? '' : ' hidden') + '>' +
-          '<form data-form="auth" data-mode="login">' +
-            '<label class="field"><span>Correo</span><input type="email" name="email" required placeholder="tu@correo.com" autocomplete="email"></label>' +
-            '<label class="field"><span>Contraseña</span><input type="password" name="pass" required minlength="6" placeholder="Mínimo 6 caracteres" autocomplete="current-password"></label>' +
-            '<button class="btn btn--primary btn--block" type="submit">Entrar ' + ML.icon('arrow') + '</button>' +
-          '</form>' +
-        '</div>' +
-        '<div class="auth-panel" data-panel="register"' + (active === 'register' ? '' : ' hidden') + '>' +
-          '<form data-form="auth" data-mode="register">' +
-            '<label class="field"><span>Nombre</span><input name="name" required placeholder="María Rodríguez" autocomplete="name"></label>' +
-            '<label class="field"><span>Correo</span><input type="email" name="email" required placeholder="tu@correo.com" autocomplete="email"></label>' +
-            '<label class="field"><span>Contraseña</span><input type="password" name="pass" required minlength="6" placeholder="Mínimo 6 caracteres" autocomplete="new-password"></label>' +
-            '<button class="btn btn--primary btn--block" type="submit">Crear cuenta ' + ML.icon('arrow') + '</button>' +
-          '</form>' +
-        '</div>' +
+        '<h2 class="auth-modal__title" id="authTitle">' + (v === 'register' ? 'Crea tu cuenta' : v === 'forgot' ? 'Recuperar acceso' : v === 'reset' ? 'Nueva contraseña' : 'Bienvenido de vuelta') + '</h2>' +
+        '<p class="auth-modal__sub" id="authSub">' + (v === 'register' ? 'Para seguir tus pedidos y guardar lo que te gusta.' : v === 'forgot' ? 'Te enviamos un enlace seguro por correo.' : v === 'reset' ? 'Elige una contraseña que no uses en otro sitio.' : 'Entra para ver tus pedidos y favoritos.') + '</p>' +
+        (v === 'login' || v === 'register' ? authTabs(v) : '') +
+        authPanelLogin() + authPanelRegister() + authPanelForgot() + authPanelReset() +
+        '<div id="authMsg" class="auth-msg" hidden></div>' +
         '<div class="auth-or"><span>o</span></div>' +
         '<button class="btn btn--google btn--block" data-action="google">' + googleG() + ' Continuar con Google</button>' +
         '<p class="auth-demo">' + ML.icon('lock') + (ML.SB && ML.SB.enabled
-          ? ' Tu cuenta se guarda en Supabase. Google abre el OAuth real y tu contraseña nunca pasa por Traevoo.'
-          : ' Demo sin servidor: la cuenta y los pedidos se guardan en este navegador.') + '</p>' +
+          ? ' Cuenta protegida por Supabase. Tu contraseña no pasa por Traevoo.'
+          : ' Demo sin servidor: la cuenta se guarda en este navegador.') + '</p>' +
       '</div>',
-      { label: 'Cuenta', cls: 'modal--auth' }
+      {
+        label: 'Cuenta', cls: 'modal--auth',
+        onMount: function (root) {
+          $$('[data-panel]', root).forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== v; });
+          if (v === 'reset') { const f = $('[data-panel=reset] input', root); if (f) f.focus(); }
+          if (v === 'register') mountRegister(root);
+          const email = opts && opts.email;
+          if (email) { const i = $('input[name=email]', root); if (i) i.value = email; }
+        }
+      }
     );
+  }
+
+  async function mountRegister(root) {
+    const carrier = $('#regCarrier', root);
+    const state = $('#regState', root);
+    const city = $('#regCity', root);
+    const branch = $('#regBranch', root);
+    const note = $('#regBranchNote', root);
+    if (!carrier) return;
+
+    let all = ML._branches;
+    if (!all) {
+      all = (ML.SB && ML.SB.enabled) ? await ML.SB.branches() : [];
+      ML._branches = all;
+    }
+
+    function citiesFor(car, st) {
+      const cities = [];
+      all.forEach(function (b) {
+        if (b.carrier === car && b.state === st && cities.indexOf(b.city) === -1) cities.push(b.city);
+      });
+      return cities;
+    }
+
+    function fillCities() {
+      const car = carrier.value;
+      let st = state.value;
+      let cities = citiesFor(car, st);
+      if (!cities.length) {
+        const alt = all.filter(function (b) { return b.carrier === car; })
+          .map(function (b) { return b.state; })
+          .filter(function (v, i, a) { return a.indexOf(v) === i; })[0];
+        if (alt && alt !== st) { state.value = alt; st = alt; cities = citiesFor(car, st); }
+      }
+      city.innerHTML = cities.length
+        ? cities.map(function (c) { return '<option>' + c + '</option>'; }).join('')
+        : '<option value="">Por confirmar</option>';
+      fillBranches();
+    }
+
+    function fillBranches() {
+      const car = carrier.value;
+      const st = state.value;
+      const ct = city.value;
+      const list = all.filter(function (b) { return b.carrier === car && b.state === st && b.city === ct; });
+      if (list.length) {
+        branch.innerHTML = list.map(function (b) {
+          return '<option value="' + b.id + '">' + b.name + (b.address ? ' — ' + b.address : '') + '</option>';
+        }).join('');
+        if (note) note.hidden = true;
+      } else {
+        branch.innerHTML = '<option value="">Por confirmar al despachar</option>';
+        if (note) {
+          note.hidden = false;
+          note.textContent = 'Aún no hay agencias cargadas para esa ciudad. Confirmamos el punto de retiro al despachar.';
+        }
+      }
+    }
+
+    carrier.addEventListener('change', fillCities);
+    state.addEventListener('change', fillCities);
+    city.addEventListener('change', fillBranches);
+    fillCities();
   }
 
   function googleG() {
@@ -277,6 +473,20 @@
       if (t) t.textContent = tab === 'register' ? 'Crea tu cuenta' : 'Bienvenido de vuelta';
       return;
     }
+    if (a === 'auth-go') {
+      e.preventDefault();
+      openAuth(el.getAttribute('data-view'));
+      return;
+    }
+    if (a === 'resend') {
+      e.preventDefault();
+      if (ML.SB && ML.SB.enabled) {
+        ML.SB.resend(el.getAttribute('data-email')).then(function (r) {
+          ML.toast(r.ok ? 'Correo reenviado' : 'No se pudo reenviar', r.ok ? 'ok' : 'err');
+        });
+      }
+      return;
+    }
     if (a === 'google') {
       if (ML.SB && ML.SB.enabled) { ML.SB.oauth('google'); return; }
       openGoogle();
@@ -383,43 +593,107 @@
       const mode = form.getAttribute('data-mode');
       const email = String(fd.get('email') || '').trim();
       const pass = String(fd.get('pass') || '');
-      const name = String(fd.get('name') || '').trim();
       const btn = form.querySelector('button[type="submit"]');
       if (btn) btn.disabled = true;
+      authMsg('');
       try {
-        if (ML.SB && ML.SB.enabled) {
-          const r = mode === 'login' ? await ML.SB.signIn(email, pass) : await ML.SB.signUp(email, pass, name);
-          if (!r.ok) { ML.toast(r.error || 'No se pudo completar', 'err'); return; }
-          if (r.needsConfirmation) { ML.toast('Revisa tu correo para confirmar la cuenta', 'ok'); return; }
-          const u = ML.SB.user();
-          S.login(u ? u.email : email, u ? u.name : name);
-          await syncOrders();
-        } else {
+        if (!(ML.SB && ML.SB.enabled)) {
           if (mode === 'login') {
-            const user = S.findUser(email, pass);
-            if (user) S.login(user.email, user.name);
-            else S.login(email, email.split('@')[0]);
-          } else {
-            S.registerUser({ name: name, email: email, pass: pass });
-            S.login(email, name);
+            const u = S.findUser(email, pass);
+            if (u) S.login(u.email, u.name); else S.login(email, email.split('@')[0]);
+          } else if (mode === 'register') {
+            const meta = collectMeta(fd);
+            S.registerUser({ name: meta.name, email: email, pass: pass });
+            S.login(email, meta.name);
+            S.saveProfile({ phone: meta.phone, city: meta.city, address: S.state.profile.address });
           }
+          ML.closeModal();
+          ML.toast('Cuenta lista', 'ok');
+          updateChrome();
+          if (parse().path === '/cuenta' || parse().path === '/checkout') render();
+          return;
+        }
+
+        if (mode === 'login') {
+          const left = guardLeft(email);
+          if (left > 0) { authMsg('Demasiados intentos. Espera ' + Math.ceil(left / 60000) + ' minuto(s).', 'err'); return; }
+          const r = await ML.SB.signIn(email, pass);
+          if (!r.ok) {
+            const n = guardFail(email);
+            authMsg(r.error + (n >= 3 ? ' · Espera un minuto antes de reintentar.' : ''), 'err');
+            return;
+          }
+          guardClear();
+          const u = ML.SB.user();
+          S.login(u ? u.email : email, u ? u.name : '');
+          await loadIdentity();
+          ML.closeModal();
+          ML.toast('Bienvenido', 'ok');
+          updateChrome();
+          const p = parse().path;
+          if (p === '/cuenta' || p === '/checkout' || p === '/admin') render();
+          return;
+        }
+
+        if (mode === 'register') {
+          const meta = collectMeta(fd);
+          if (!/^[VE]-?\d{6,9}$/.test(meta.cedula)) { authMsg('La cédula debe ser V-12345678 o E-12345678.', 'err'); return; }
+          if (!/^0\d{3}[- ]?\d{7}$/.test(meta.phone.replace(/\s+/g, ' '))) { authMsg('Revisa el teléfono: 0414 123 4567.', 'err'); return; }
+          if (!meta.terms) { authMsg('Acepta los términos y la política de privacidad.', 'err'); return; }
+          const r = await ML.SB.signUp(email, pass, meta);
+          if (!r.ok) { authMsg(r.error, 'err'); return; }
+          if (r.needsConfirmation) { showConfirm(email); return; }
+          const u = ML.SB.user();
+          S.login(u.email, u.name);
+          await loadIdentity();
+          ML.closeModal();
+          ML.toast('Cuenta creada', 'ok');
+          updateChrome();
+          if (parse().path === '/cuenta' || parse().path === '/checkout') render();
+          return;
+        }
+
+        if (mode === 'forgot') {
+          const r = await ML.SB.recover(email);
+          if (!r.ok) { authMsg(r.error, 'err'); return; }
+          authMsg('Te enviamos un enlace a ' + email + '. Revisa también el spam.', 'ok');
+          form.reset();
+          return;
+        }
+
+        if (mode === 'reset') {
+          const p2 = String(fd.get('pass2') || '');
+          if (pass !== p2) { authMsg('Las contraseñas no coinciden.', 'err'); return; }
+          const r = await ML.SB.updatePassword(pass);
+          if (!r.ok) { authMsg(r.error, 'err'); return; }
+          ML.closeModal();
+          ML.toast('Contraseña actualizada', 'ok');
+          return;
         }
       } finally {
         if (btn) btn.disabled = false;
       }
-      ML.closeModal();
-      ML.toast('Cuenta lista', 'ok');
-      updateChrome();
-      if (parse().path === '/cuenta' || parse().path === '/checkout') render();
       return;
     }
     if (kind === 'profile') {
       e.preventDefault();
       const name = String(fd.get('name') || '').trim();
+      const cedula = String(fd.get('cedula') || '').trim().toUpperCase();
+      const carrier = String(fd.get('carrier') || '');
+      const phone = String(fd.get('phone') || '');
+      const city = String(fd.get('city') || '');
       if (name) S.state.user.name = name;
-      S.saveProfile({ phone: fd.get('phone'), city: fd.get('city'), address: fd.get('address') });
+      S.saveProfile({ phone: phone, city: city, address: fd.get('address') });
+      if (ML.SB && ML.SB.enabled && ML.SB.session) {
+        try {
+          const r = await ML.SB.updateProfile({ name: name, cedula: cedula || null, carrier: carrier || null, phone: phone || null, city: city || null });
+          if (!r.ok) { ML.toast('No se pudo guardar en el servidor', 'err'); return; }
+          ML.profile = Object.assign(ML.profile || {}, { name: name, cedula: cedula, carrier: carrier, phone: phone, city: city });
+        } catch (err) { ML.toast('No se pudo guardar en el servidor', 'err'); return; }
+      }
       updateChrome();
       ML.toast('Datos guardados', 'ok');
+      render();
       return;
     }
     if (kind === 'checkout') {
@@ -547,10 +821,15 @@
 
     if (ML.SB && ML.SB.enabled) {
       try {
-        await ML.SB.consumeOAuthHash();
+        const hashType = await ML.SB.consumeOAuthHash();
         await ML.SB.init();
         const u = ML.SB.user();
         if (u && !S.state.user) S.login(u.email, u.name);
+        if (hashType) {
+          await loadIdentity();
+          if (hashType === 'recovery') setTimeout(function () { openAuth('reset'); }, 400);
+          else if (hashType === 'signup') ML.toast('Correo verificado', 'ok');
+        }
       } catch (e) {}
     }
 
@@ -559,6 +838,7 @@
 
     if (ML.SB && ML.SB.enabled) {
       if (ML.SB.session) {
+        await loadIdentity();
         await syncOrders();
         if (ML.remoteOrders && ML.remoteOrders.length) render();
       }

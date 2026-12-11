@@ -44,11 +44,20 @@
 
     async rest(path, opts) {
       const o = opts || {};
-      const res = await fetch(URL + '/rest/v1/' + path, {
+      const run = () => fetch(URL + '/rest/v1/' + path, {
         method: o.method || 'GET',
         headers: this.headers(o.headers),
         body: o.body === undefined ? undefined : JSON.stringify(o.body)
       });
+
+      let res = await run();
+      // token vencido: intenta refrescar una vez y repite
+      if (res.status === 401 && this.session && this.session.refresh_token) {
+        const fresh = await this.refresh();
+        if (fresh) res = await run();
+      }
+      if (res.status === 401) this._setSession(null);
+
       if (res.status === 204) return null;
       const text = await res.text();
       let data = null;
@@ -97,16 +106,52 @@
     },
 
     /* ---------- correo ---------- */
-    async signUp(email, password, name) {
+    async signUp(email, password, meta) {
       const res = await fetch(URL + '/auth/v1/signup', {
         method: 'POST',
         headers: { apikey: KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, data: { name: name || '' } })
+        body: JSON.stringify({ email, password, data: meta || {} })
       });
       const data = await res.json().catch(function () { return null; });
       if (!res.ok) return { ok: false, error: (data && (data.msg || data.message)) || 'No se pudo crear la cuenta' };
       if (data && data.access_token) { this._setSession(data); return { ok: true, session: this.session }; }
       return { ok: true, needsConfirmation: true };
+    },
+
+    async recover(email) {
+      const res = await fetch(URL + '/auth/v1/recover', {
+        method: 'POST',
+        headers: { apikey: KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email })
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(function () { return null; });
+        return { ok: false, error: (d && (d.msg || d.message)) || 'No se pudo enviar el correo' };
+      }
+      return { ok: true };
+    },
+
+    async updatePassword(password) {
+      if (!this.session) return { ok: false, error: 'Sesión no válida' };
+      const res = await fetch(URL + '/auth/v1/user', {
+        method: 'PUT',
+        headers: this.headers(),
+        body: JSON.stringify({ password: password })
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(function () { return null; });
+        return { ok: false, error: (d && (d.msg || d.message)) || 'No se pudo cambiar la contraseña' };
+      }
+      return { ok: true };
+    },
+
+    async resend(email) {
+      const res = await fetch(URL + '/auth/v1/resend', {
+        method: 'POST',
+        headers: { apikey: KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'signup', email: email })
+      });
+      return { ok: res.ok };
     },
 
     async signIn(email, password) {
@@ -154,19 +199,56 @@
       return true;
     },
 
-    /* Lee #access_token=... que devuelve Supabase al volver de Google */
+    /* Lee #access_token=... que devuelve Supabase (Google, confirmación o recuperación) */
     async consumeOAuthHash() {
       const raw = location.hash || '';
-      if (raw.indexOf('access_token=') === -1) return false;
+      if (raw.indexOf('access_token=') === -1) return null;
       const params = new URLSearchParams(raw.replace(/^#/, ''));
       const access = params.get('access_token');
       const refresh = params.get('refresh_token');
       const expires = params.get('expires_in');
-      if (!access) return false;
+      const type = params.get('type') || 'oauth';
+      if (!access) return null;
       this._setSession({ access_token: access, refresh_token: refresh, expires_in: Number(expires) || 3600 });
       history.replaceState(null, '', location.pathname + location.search + '#/');
       await this.loadUser();
-      return true;
+      return type;
+    },
+
+    async roles() {
+      if (!this.session) return [];
+      try {
+        const rows = await this.rest('user_roles?select=role');
+        return (rows || []).map(function (r) { return r.role; });
+      } catch (e) { return []; }
+    },
+
+    async isAdmin() {
+      const r = await this.roles();
+      return r.indexOf('admin') > -1;
+    },
+
+    async profile() {
+      if (!this.session || !this.session.user) return null;
+      try {
+        const rows = await this.rest('profiles?select=*&id=eq.' + encodeURIComponent(this.session.user.id));
+        return (rows && rows[0]) || null;
+      } catch (e) { return null; }
+    },
+
+    async updateProfile(patch) {
+      if (!this.session || !this.session.user) return { ok: false };
+      try {
+        await this.rest('profiles?id=eq.' + encodeURIComponent(this.session.user.id), { method: 'PATCH', body: Object.assign({ updated_at: new Date().toISOString() }, patch), headers: { Prefer: 'return=minimal' } });
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async branches() {
+      try {
+        const rows = await this.rest('branches?select=id,carrier,state,city,name,address,phone&active=eq.true&order=state.asc,city.asc,name.asc');
+        return rows || [];
+      } catch (e) { return []; }
     },
 
     /* ---------- catálogo ---------- */

@@ -41,6 +41,15 @@ async function main() {
   // entorno
   await cp(join(root, 'env', envName + '.js'), join(dist, 'env.js'));
 
+  // sello de versión: cambia la URL de cada asset en cada build
+  const buildId = Date.now().toString(36);
+  const indexPath = join(dist, 'index.html');
+  let html = await readFile(indexPath, 'utf8');
+  html = html.replace(/(src|href)="((?:assets\/|env\.js|brand\/icons\/)[^"]*)"/g, function (m, attr, p) {
+    return attr + '="' + p + '?v=' + buildId + '"';
+  });
+  await writeFile(indexPath, html, 'utf8');
+
   // cabeceras (y noindex en staging)
   let headers = await readFile(join(root, 'tools', '_headers'), 'utf8');
   if (envName === 'staging') {
