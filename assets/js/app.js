@@ -85,6 +85,19 @@
       const who = S.state.user ? (S.state.user.name || S.state.user.email) : '';
       accBtn.setAttribute('title', who ? 'Cuenta: ' + who : 'Entrar o crear cuenta');
       accBtn.setAttribute('aria-label', who ? 'Cuenta de ' + who : 'Entrar o crear cuenta');
+      accBtn.classList.toggle('is-logged', !!S.state.user);
+      const icon = accBtn.querySelector('svg');
+      const initial = $('#accountInitial');
+      if (initial) {
+        if (S.state.user) {
+          initial.textContent = String(who || '?').trim().charAt(0).toUpperCase();
+          initial.hidden = false;
+          if (icon) icon.style.display = 'none';
+        } else {
+          initial.hidden = true;
+          if (icon) icon.style.display = '';
+        }
+      }
     }
 
     const p = path || parse().path;
@@ -478,7 +491,12 @@
     }
     if (a === 'remove') { e.preventDefault(); S.remove(id); render(); ML.toast('Quitado del carrito'); return; }
     if (a === 'coupon-remove') { S.setCoupon(null); render(); return; }
-    if (a === 'open-auth') { e.preventDefault(); openAuth(el.getAttribute('data-tab')); return; }
+    if (a === 'open-auth') {
+      e.preventDefault();
+      if (S.state.user) { location.hash = '#/cuenta'; return; }
+      openAuth(el.getAttribute('data-tab'));
+      return;
+    }
     if (a === 'auth-tab') {
       e.preventDefault();
       const tab = el.getAttribute('data-tab');

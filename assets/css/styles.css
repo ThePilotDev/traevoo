@@ -954,3 +954,11 @@ ul, ol { margin: 0; }
   .profile-facts { grid-template-columns: 1fr 1fr; }
   .auth-modal { padding: 20px; }
 }
+
+
+/* cuenta con sesión activa */
+.account-initial {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: #fff;
+  font: 500 11px/1 var(--f-mono); letter-spacing: .02em;
+}
