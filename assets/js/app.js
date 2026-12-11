@@ -515,6 +515,27 @@
       if (t) t.textContent = tab === 'register' ? 'Crea tu cuenta' : 'Bienvenido de vuelta';
       return;
     }
+    if (a === 'order-open') {
+      e.preventDefault();
+      openOrderModal(el.getAttribute('data-ref'));
+      return;
+    }
+    if (a === 'line-save') {
+      e.preventDefault();
+      const card = el.closest('.ful-line');
+      const patch = {};
+      card.querySelectorAll('[data-f]').forEach(function (input) {
+        const k = input.getAttribute('data-f');
+        patch[k] = input.value === '' ? null : (k === 'cost' ? Number(input.value) : input.value);
+      });
+      ML.SB.updateLine(el.getAttribute('data-ref'), el.getAttribute('data-item'), patch).then(function (res) {
+        if (!res || !res.ok) { ML.toast((res && res.error) || 'No se pudo guardar', 'err'); return; }
+        ML.toast('Línea actualizada', 'ok');
+        openOrderModal(el.getAttribute('data-ref'));
+        loadAdminOrders();
+      });
+      return;
+    }
     if (a === 'pay-confirm' || a === 'pay-reject') {
       e.preventDefault();
       const ref = el.getAttribute('data-ref');
@@ -1606,6 +1627,39 @@
     ML._costBreak = out;
   }
 
+  const FUL_STATUS = ['pendiente', 'comprado', 'en-transito', 'recibido', 'inspeccionado', 'entregado', 'incidencia', 'cancelado'];
+
+  async function openOrderModal(ref) {
+    if (!ML.SB || !ML.SB.enabled) return;
+    const rows = await ML.SB.rest('orders?select=ref,items,fulfillment,customer,total_eur,payment_status,status&ref=eq.' + encodeURIComponent(ref));
+    const o = (rows || [])[0];
+    if (!o) { ML.toast('No se encontró el pedido', 'err'); return; }
+    const ful = o.fulfillment || {};
+    const rowsHtml = (o.items || []).map(function (it, i) {
+      const id = it.id + (it.variantId ? '::' + it.variantId : '');
+      const f = ful[id] || ful[it.id] || {};
+      return '<div class="ful-line" data-item="' + ML.esc(id) + '">' +
+        '<div class="ful-line__head"><strong>' + ML.esc(it.title) + '</strong><span class="mono">×' + (it.qty || 1) + ' · ' + ML.fmtUSD(Number(it.price) || 0) + '</span></div>' +
+        '<div class="ful-grid">' +
+          '<label><span>Estado</span><select data-f="status">' + FUL_STATUS.map(function (s) { return '<option' + (f.status === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label>' +
+          '<label><span>Proveedor</span><input data-f="supplier" value="' + ML.esc(f.supplier || '') + '"></label>' +
+          '<label><span>Ref. compra</span><input data-f="purchaseRef" value="' + ML.esc(f.purchaseRef || '') + '"></label>' +
+          '<label><span>Tracking</span><input data-f="tracking" value="' + ML.esc(f.tracking || '') + '"></label>' +
+          '<label><span>Costo real US$</span><input data-f="cost" type="number" step="0.01" value="' + (f.cost || '') + '"></label>' +
+          '<label><span>ETA</span><input data-f="eta" type="date" value="' + ML.esc(f.eta || '') + '"></label>' +
+        '</div>' +
+        '<input data-f="incident" placeholder="Incidencia o nota (defecto, retraso, cambio de proveedor)" value="' + ML.esc(f.incident || '') + '">' +
+        '<div class="ful-line__foot"><button class="btn btn--primary btn--xs" data-action="line-save" data-ref="' + ML.esc(o.ref) + '" data-item="' + ML.esc(id) + '">Guardar línea</button>' +
+          '<small class="hint">' + (f.history && f.history.length ? 'Último: ' + ML.esc((f.history[f.history.length - 1].status || '') + ' · ' + new Date(f.history[f.history.length - 1].at).toLocaleDateString('es-VE')) : 'Sin eventos') + '</small></div>' +
+      '</div>';
+    }).join('');
+
+    ML.openModal('<div class="ful-modal"><button class="modal__x" data-action="close-modal" aria-label="Cerrar">' + ML.icon('x') + '</button>' +
+      '<h2 class="auth-modal__title">Pedido <span class="mono">' + ML.esc(o.ref) + '</span></h2>' +
+      '<p class="auth-copy">' + ML.esc((o.customer && (o.customer.name || o.customer.email)) || '') + ' · ' + ML.fmtUSD(Number(o.total_eur) || 0) + ' · pago ' + ML.esc(o.payment_status || '') + '</p>' +
+      rowsHtml + '</div>', { label: 'Pedido', cls: 'modal--auth modal--wide' });
+  }
+
   async function loadAdminOrders() {
     const box = document.getElementById('admOrders');
     if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
@@ -1621,7 +1675,7 @@
       const pr = o.payment_ref || {};
       const cust = o.customer || {};
       const fecha = new Date(o.created_at).toLocaleDateString('es-VE', { day: '2-digit', month: 'short' });
-      return '<div class="order-row">' +
+      return '<div class="order-row" data-action="order-open" data-ref="' + ML.esc(o.ref) + '" style="cursor:pointer">' +
         '<div class="order-row__main"><strong class="mono">' + ML.esc(o.ref) + '</strong><span>' + fecha + ' · ' + ML.esc(cust.name || cust.email || '—') + '</span></div>' +
         '<div class="order-row__pay"><span>' + ML.fmtUSD(Number(o.total_eur) || 0) + '</span>' + badge(o) + (pr.reference ? '<small class="mono">' + ML.esc(pr.reference) + ' · ' + ML.esc(pr.bank || '') + '</small>' : '<small>Sin referencia</small>') + '</div>' +
         '<div class="order-row__act">' +

@@ -462,8 +462,13 @@
     },
 
     async adminOrders() {
-      try { return await this.rest('orders?select=ref,created_at,customer,total_eur,payment_status,payment_ref,status&order=created_at.desc&limit=60'); }
+      try { return await this.rest('orders?select=ref,created_at,customer,total_eur,total_bs,payment_status,payment_ref,status,items,fulfillment,invoice&order=created_at.desc&limit=60'); }
       catch (e) { return []; }
+    },
+
+    async updateLine(order, item, patch) {
+      try { return await this.rest('rpc/update_line', { method: 'POST', body: { p_order: order, p_item: item, p_patch: patch } }); }
+      catch (e) { return { ok: false, error: e.message }; }
     },
 
     async saveSetting(key, value) {

@@ -1140,3 +1140,14 @@ ul, ol { margin: 0; }
 @media (max-width: 700px) { .order-row { grid-template-columns: 1fr auto; } .order-row__act { grid-column: span 2; } }
 
 .pay-box__promise { margin-top: 6px; padding: 6px 8px; border-radius: 3px; background: rgba(91,121,230,.08); color: var(--ink) !important; font-size: 10.5px !important; }
+
+.modal--wide { max-width: 760px; }
+.ful-modal { padding: 20px; }
+.ful-line { border: 1px solid var(--line); border-radius: 3px; padding: 12px; margin-bottom: 10px; }
+.ful-line__head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.ful-line__head span { font-size: 11px; color: var(--muted); }
+.ful-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.ful-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ful-grid input, .ful-grid select { height: 34px; }
+.ful-line__foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+@media (max-width: 700px) { .ful-grid { grid-template-columns: 1fr 1fr; } }
