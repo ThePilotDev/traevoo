@@ -515,6 +515,11 @@
       if (t) t.textContent = tab === 'register' ? 'Crea tu cuenta' : 'Bienvenido de vuelta';
       return;
     }
+    if (a === 'retry-rate') {
+      e.preventDefault();
+      F.load(true).then(function () { render(); });
+      return;
+    }
     if (a === 'retry-catalog') {
       e.preventDefault();
       ML.catalogError = false;
@@ -969,6 +974,18 @@
       location.hash = base + (params.length ? '?' + params.join('&') : '');
       return;
     }
+    if (kind === 'margins') {
+      e.preventDefault();
+      const rows = ML.CATS.map(function (c) {
+        return { category: c, margin_pct: Number(fd.get('m_' + encodeURIComponent(c))) || 0 };
+      });
+      ML.SB.saveCategoryMargins(rows).then(function (r) {
+        if (!r.ok) { ML.toast('No se pudo guardar', 'err'); return; }
+        rows.forEach(function (x) { ML.margins[x.category] = x.margin_pct; });
+        ML.toast('Márgenes actualizados', 'ok');
+      });
+      return;
+    }
     if (kind === 'coupon') {
       e.preventDefault();
       const code = String(fd.get('code') || '');
@@ -1194,6 +1211,14 @@
         address_id: String(fd.get('address_id') || '') || null
       };
       S.saveProfile({ phone: customer.phone, city: customer.city, address: customer.address });
+      if (ML.SB && ML.SB.enabled) {
+        const items = S.cartLines().map(function (l) { return { id: l.p.id, price: l.price || l.p.price, qty: l.qty }; });
+        const ok = await ML.SB.orderProfitOk(items);
+        if (!ok) {
+          ML.toast('Este pedido no alcanza el beneficio mínimo. Agrega otra pieza o escríbenos.', 'err');
+          return;
+        }
+      }
       const order = S.createOrder(customer, String(fd.get('pay') || 'pagomovil'));
       if (ML.SB && ML.SB.enabled) {
         try { await ML.SB.createOrder(order); } catch (err) { console.warn('pedido local, fallo remoto:', err.message); }
@@ -1251,7 +1276,8 @@
       const brand = String(fd.get('brand') || '').trim();
       if (!title || !brand) { ML.toast('Falta nombre o marca', 'err'); return; }
       const cost = Number(fd.get('cost')) || 0;
-      const margin = Number(fd.get('margin')) || 0;
+      const catSel = String(fd.get('cat') || 'Tecnología');
+      const margin = Number(fd.get('margin')) || (ML.margins && ML.margins[catSel] !== undefined ? Number(ML.margins[catSel]) : 0);
       const editingId = String(fd.get('editing') || '');
       const existingProd = editingId ? S.all().filter((x) => x.id === editingId)[0] : null;
       // al editar sin costo nuevo, conserva el precio actual
@@ -1783,6 +1809,12 @@
     updateChrome();
 
     if (ML.SB && ML.SB.enabled) {
+      try {
+        const cs = await ML.SB.categorySettings();
+        ML.margins = {};
+        (cs || []).forEach(function (r) { ML.margins[r.category] = Number(r.margin_pct); });
+        ML.settings = await ML.SB.settings();
+      } catch (e) {}
       if (ML.SB.session) {
         await loadIdentity();
         await syncOrders();

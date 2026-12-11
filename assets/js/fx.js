@@ -66,12 +66,42 @@
         const at = (arr.find((x) => x.fuente === 'oficial') || {}).fechaActualizacion || new Date().toISOString();
         this._compose(bcv, usdt || bcv, at, false);
         this._write({ bcv: this.rate.bcv, usdt: this.rate.usdt, at: at, savedAt: new Date().toISOString() });
+        this._log();
         return this.rate;
       } catch (e) {
         if (cached && cached.bcv) this._compose(cached.bcv, cached.usdt, cached.at, true);
         else this._compose(CFG.fallback.bcv, CFG.fallback.usdt, new Date().toISOString(), true);
         return this.rate;
       }
+    },
+
+    _log() {
+      try {
+        if (!ML.SB || !ML.SB.enabled) return;
+        const last = Number(localStorage.getItem('traevoo.rateLog') || 0);
+        if (Date.now() - last < 3 * 60 * 60 * 1000) return;
+        localStorage.setItem('traevoo.rateLog', String(Date.now()));
+        ML.SB.logRate(this.rate.bcv, this.rate.usdt, CFG.endpointUsd);
+      } catch (e) {}
+    },
+
+    /** Tasa EUR/USD para conversiones puntuales. */
+    async loadEur() {
+      try {
+        const res = await fetch('https://ve.dolarapi.com/v1/euros', { headers: { accept: 'application/json' } });
+        if (!res.ok) return null;
+        const list = await res.json();
+        const arr = Array.isArray(list) ? list : [list];
+        const pick = arr.find((x) => x.fuente === 'oficial') || arr[0];
+        this.eur = Number(pick && pick.promedio) || null;
+        return this.eur;
+      } catch (e) { return null; }
+    },
+
+    /** Convierte un monto en USD a EUR usando las tasas del día. */
+    usdToEur(usd) {
+      if (!this.eur || !this.rate || !this.rate.bcv) return null;
+      return (Number(usd) || 0) * (this.eur / this.rate.bcv);
     },
 
     get applied() { return this.rate ? this.rate.usdt : (CFG.fallback.usdt || CFG.fallback.bcv); },
@@ -97,5 +127,6 @@
   };
 
   FX._compose(CFG.fallback.bcv, CFG.fallback.usdt, new Date().toISOString(), true);
+  FX.eur = null;
   ML.FX = FX;
 })();

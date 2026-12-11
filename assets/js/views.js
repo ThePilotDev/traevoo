@@ -676,6 +676,13 @@
      ======================================================= */
   V.checkout = function () {
     const t = S.totals();
+    if (!F.rate || !(Number(F.rate.bcv) > 0)) {
+      return {
+        title: 'Pago — Traevoo',
+        html: '<div class="container page-pad"><div class="empty"><span class="empty__mark">' + ico('clock') + '</span><h2>No hay una tasa válida</h2><p>No pudimos confirmar la tasa del día. Para no cobrarte un monto incorrecto, el pago queda en pausa.</p><button class="btn btn--primary" data-action="retry-rate">Reintentar</button></div></div>',
+        cleanup: null
+      };
+    }
     const addrs = (ML.addresses || []).slice();
     const defAddr = addrs.filter(function (a) { return a.is_default; })[0] || addrs[0] || null;
     const coState = defAddr ? defAddr.state : (ML.profile && ML.profile.state) || 'Distrito Capital';
@@ -1215,6 +1222,19 @@
           '</form>' +
 
           '<div>' +
+            '<div class="panel">' +
+              '<h2 class="panel__title">' + ico('tag') + ' Márgenes por categoría</h2>' +
+              '<form data-form="margins">' +
+                '<div class="margin-grid">' +
+                  ML.CATS.map(function (c) {
+                    const m = (ML.margins && ML.margins[c] !== undefined) ? ML.margins[c] : 10;
+                    return '<label class="field"><span>' + c + '</span><input name="m_' + encodeURIComponent(c) + '" type="number" min="0" max="90" step="1" value="' + m + '"></label>';
+                  }).join('') +
+                '</div>' +
+                '<button class="btn btn--primary btn--block" type="submit" style="margin-top:12px">Guardar márgenes</button>' +
+              '</form>' +
+            '</div>' +
+
             '<div class="panel">' +
               '<h2 class="panel__title">' + ico('box') + ' Catálogo</h2>' +
               '<div class="admin-list">' + all.slice().sort((a, b) => String(b.added || '').localeCompare(String(a.added || ''))).map((p) => {

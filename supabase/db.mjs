@@ -70,6 +70,12 @@ async function runZoom() {
   console.log('directorio actualizado a solo Zoom');
 }
 
+async function runFinance() {
+  const sql = await readFile(join(__dirname, 'finance.sql'), 'utf8');
+  await client.query(sql);
+  console.log('margenes, minimos, tasas y rentabilidad aplicados');
+}
+
 async function runOrderCosts() {
   const sql = await readFile(join(__dirname, 'ordercosts.sql'), 'utf8');
   await client.query(sql);
@@ -197,6 +203,7 @@ async function main() {
     else if (cmd === 'source') await runSource();
     else if (cmd === 'costs') await runCosts();
     else if (cmd === 'ordercosts') await runOrderCosts();
+    else if (cmd === 'finance') await runFinance();
     else if (cmd === 'zoom') await runZoom();
     else if (cmd === 'seed') await runSeed();
     else if (cmd === 'reset') {

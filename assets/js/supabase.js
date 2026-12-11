@@ -447,6 +447,46 @@
       } catch (e) { return { ok: false, error: e.message }; }
     },
 
+    async logRate(bcv, usdt, source) {
+      try {
+        await this.rest('rate_history', { method: 'POST', body: { bcv: bcv, usdt: usdt, source: source || 'auto' }, headers: { Prefer: 'return=minimal' } });
+        return { ok: true };
+      } catch (e) { return { ok: false }; }
+    },
+
+    async categorySettings() {
+      try { return await this.rest('category_settings?select=category,margin_pct'); } catch (e) { return []; }
+    },
+
+    async saveCategoryMargins(rows) {
+      try {
+        for (const r of rows) {
+          await this.rest('category_settings?on_conflict=category', {
+            method: 'POST',
+            body: { category: r.category, margin_pct: Number(r.margin_pct) || 0, updated_at: new Date().toISOString() },
+            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }
+          });
+        }
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async settings() {
+      try {
+        const rows = await this.rest('app_settings?select=key,value');
+        const out = {};
+        (rows || []).forEach(function (r) { out[r.key] = r.value; });
+        return out;
+      } catch (e) { return {}; }
+    },
+
+    async orderProfitOk(items) {
+      try {
+        const res = await this.rest('rpc/order_profit_ok', { method: 'POST', body: { p_items: items } });
+        return res === true || res === 'true';
+      } catch (e) { return true; }
+    },
+
     async decrementStock(productId, variantId, qty) {
       try {
         return await this.rest('rpc/decrement_variant_stock', {
