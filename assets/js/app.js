@@ -519,10 +519,20 @@
       e.preventDefault();
       const ref = el.getAttribute('data-ref');
       const action = a === 'pay-confirm' ? 'confirmar' : 'rechazar';
-      ML.SB.reviewPayment(ref, action).then(function (res) {
-        if (!res || !res.ok) { ML.toast((res && res.error) || 'No se pudo actualizar', 'err'); return; }
-        ML.toast(action === 'confirmar' ? 'Pago confirmado' : 'Pago rechazado', 'ok');
-        loadAdminOrders();
+      const force = el.getAttribute('data-force') === '1';
+      ML.SB.reviewPayment(ref, action, null, force).then(function (res) {
+        if (res && res.ok) {
+          ML.toast(action === 'confirmar' ? 'Pago confirmado' : 'Pago rechazado', 'ok');
+          loadAdminOrders();
+          return;
+        }
+        if (res && res.error === 'sin stock') {
+          ML.openModal('<div class="auth-modal auth-modal--center"><h2 class="auth-modal__title">Sin stock para confirmar</h2><p class="auth-copy">' +
+            (res.faltantes || []).map(function (f) { return '· ' + ML.esc(f.item) + ': ' + ML.esc(f.motivo); }).join('<br>') +
+            '</p><p class="auth-copy">Si confirmas igual, el cliente queda avisado y se le devuelve el 100% si no hay reemplazo.</p><div class="form-actions"><button class="btn btn--line" data-action="close-modal">Cancelar</button><button class="btn btn--primary" data-action="pay-confirm" data-ref="' + ML.esc(ref) + '" data-force="1">Confirmar igual</button></div></div>', { label: 'Confirmar pago', cls: 'modal--auth' });
+          return;
+        }
+        ML.toast((res && res.error) || 'No se pudo actualizar', 'err');
       });
       return;
     }
@@ -1008,11 +1018,22 @@
       };
       if (!data.reference) { ML.toast('Escribe el número de referencia', 'err'); return; }
       ML.SB.submitPayment(ref, data).then(function (res) {
-        if (!res || !res.ok) { ML.toast((res && res.error) || 'No se pudo registrar', 'err'); return; }
-        const local = (S.state.orders || []).filter(function (o) { return o.ref === ref; })[0];
-        if (local) { local.paymentRef = data; local.paymentStatus = 'pendiente'; S.save(); }
-        ML.toast('Referencia enviada. La verificamos en breve.', 'ok');
-        render();
+        if (res && res.ok) {
+          const local = (S.state.orders || []).filter(function (o) { return o.ref === ref; })[0];
+          if (local) { local.paymentRef = Object.assign({}, data, { verdict: res.verdict, difference: res.difference }); local.paymentStatus = 'pendiente'; S.save(); }
+          if (res.verdict === 'excedente') {
+            ML.toast('Registramos tu pago. Pagaste ' + ML.fmtUSD(res.difference) + ' de más: te devolvemos la diferencia.', 'ok');
+          } else {
+            ML.toast('Referencia enviada. La verificamos en breve.', 'ok');
+          }
+          render();
+          return;
+        }
+        if (res && res.error === 'monto incompleto') {
+          ML.toast('El monto está por debajo del total: faltan ' + Math.round(res.missing * 100) / 100 + ' Bs. Si fue un error, te devolvemos el 100%.', 'err');
+          return;
+        }
+        ML.toast((res && res.error) || 'No se pudo registrar', 'err');
       });
       return;
     }

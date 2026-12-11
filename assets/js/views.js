@@ -889,7 +889,7 @@
           : order.paymentRef
             ? '<div class="pay-box pay-box--wait">' + ico('clock') + '<div><strong>Pago en verificación</strong><p>Referencia <span class="mono">' + esc(order.paymentRef.reference || '') + '</span> · ' + (order.paymentRef.bank || '') + ' · ' + usd(Number(order.paymentRef.amount) || 0) + '. Si no se confirma al instante puede tardar hasta 1 día hábil.</p></div></div>'
             : '<form class="pay-box pay-box--form" data-form="payment" data-ref="' + order.ref + '">' +
-                '<div class="pay-box__head">' + ico('tag') + '<div><strong>Ya pagué</strong><p>Registra la referencia para que podamos verificarla. Si no se confirma al instante puede tardar hasta 1 día hábil.</p></div></div>' +
+                '<div class="pay-box__head">' + ico('tag') + '<div><strong>Ya pagué</strong><p>Registra la referencia para que podamos verificarla. Si no se confirma al instante puede tardar hasta 1 día hábil.</p><p class="pay-box__promise">Si hubo un error con tu pago, te devolvemos el <strong>100%</strong>.</p></div></div>' +
                 '<div class="pay-form">' +
                   '<label class="field"><span>Banco</span><select name="bank">' + ['Banesco','Mercantil','Venezuela','Provincial','BNC','Bancamiga','Otro'].map(function (b) { return '<option>' + b + '</option>'; }).join('') + '</select></label>' +
                   '<label class="field"><span>Teléfono emisor</span><input name="phone" inputmode="tel" placeholder="0414…"></label>' +

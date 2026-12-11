@@ -452,9 +452,13 @@
       catch (e) { return { ok: false, error: e.message }; }
     },
 
-    async reviewPayment(order, action, note) {
-      try { return await this.rest('rpc/review_payment', { method: 'POST', body: { p_order: order, p_action: action, p_note: note || null } }); }
-      catch (e) { return { ok: false, error: e.message }; }
+    async reviewPayment(order, action, note, force) {
+      try {
+        return await this.rest('rpc/review_payment', {
+          method: 'POST',
+          body: { p_order: order, p_action: action, p_note: note || null, p_force: !!force }
+        });
+      } catch (e) { return { ok: false, error: e.message }; }
     },
 
     async adminOrders() {
