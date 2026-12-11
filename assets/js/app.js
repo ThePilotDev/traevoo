@@ -685,7 +685,8 @@
       ML.SB.deleteAccount().then(function (r) {
         if (!r.ok) { el.disabled = false; ML.toast(r.error || 'No se pudo eliminar', 'err'); return; }
         ML.closeModal();
-        S.logout(); updateChrome();
+        S.logout();
+      ML._cartMerged = false; updateChrome();
         ML.toast('Tu cuenta fue eliminada', 'ok');
         location.hash = '#/';
         render();
@@ -1058,6 +1059,7 @@
           const u = ML.SB.user();
           S.login(u ? u.email : email, u ? u.name : '');
           await loadIdentity();
+          await syncCart();
           ML.closeModal();
           ML.toast('Bienvenido', 'ok');
           updateChrome();
@@ -1489,6 +1491,19 @@
     ML._costBreak = out;
   }
 
+  async function syncCart() {
+    if (!(ML.SB && ML.SB.enabled && ML.SB.session)) return;
+    try {
+      if (!ML._cartMerged) {
+        const remote = await ML.SB.loadCart();
+        if (remote && remote.length) S.mergeCart(remote);
+        ML._cartMerged = true;
+      }
+      await ML.SB.saveCart(S.state.cart);
+      updateChrome();
+    } catch (e) {}
+  }
+
   /* ---------- variantes (admin) ---------- */
   function variantStatus(v) {
     const primary = variantKey(v.link);
@@ -1805,6 +1820,7 @@
         if (u) {
           S.login(u.email, u.name);
           await loadIdentity();
+          await syncCart();
           setTimeout(maybeCompleteProfile, 900);
         } else if (S.state.user) {
           // no hay sesión remota: no conserves un usuario viejo del navegador
@@ -1839,6 +1855,7 @@
         S.setCatalog(list);
         ML.catalogReady = true;
         ML.catalogError = false;
+        if (ML.SB.session) syncCart();
         if (window.scrollY < 80) render();
       }).catch(function () {
         ML.catalogReady = true;
@@ -1867,7 +1884,13 @@
     }
     render();
   });
-  S.onChange(function () { updateChrome(); });
+  S.onChange(function () {
+    updateChrome();
+    if (ML.SB && ML.SB.enabled && ML.SB.session) {
+      clearTimeout(ML._cartTimer);
+      ML._cartTimer = setTimeout(function () { ML.SB.saveCart(S.state.cart); }, 700);
+    }
+  });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

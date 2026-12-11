@@ -447,6 +447,26 @@
       } catch (e) { return { ok: false, error: e.message }; }
     },
 
+    async loadCart() {
+      if (!this.session) return null;
+      try {
+        const rows = await this.rest('carts?select=items');
+        return rows && rows[0] ? rows[0].items : null;
+      } catch (e) { return null; }
+    },
+
+    async saveCart(items) {
+      if (!this.session || !this.session.user) return { ok: false };
+      try {
+        await this.rest('carts?on_conflict=user_id', {
+          method: 'POST',
+          body: { user_id: this.session.user.id, items: items || [], updated_at: new Date().toISOString() },
+          headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }
+        });
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
     async logRate(bcv, usdt, source) {
       try {
         await this.rest('rate_history', { method: 'POST', body: { bcv: bcv, usdt: usdt, source: source || 'auto' }, headers: { Prefer: 'return=minimal' } });

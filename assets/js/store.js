@@ -144,6 +144,28 @@
       this.state.cart = this.state.cart.filter((l) => this.lineKey(l.id, l.variantId) !== idOrKey && l.id !== idOrKey);
       this.save();
     },
+    /** Fusiona el carrito remoto con el local sumando cantidades. */
+    mergeCart(remote) {
+      const map = {};
+      const add = (l) => {
+        if (!l || !l.id) return;
+        const key = this.lineKey(l.id, l.variantId);
+        if (!map[key]) map[key] = { id: l.id, variantId: l.variantId || null, qty: Number(l.qty) || 1, price: l.price, title: l.title };
+        else map[key].qty = Math.max(map[key].qty, Number(l.qty) || 1);
+      };
+      (remote || []).forEach(add);
+      (this.state.cart || []).forEach(add);
+      this.state.cart = Object.keys(map).map((k) => {
+        const l = map[k];
+        const p = this.byId(l.id);
+        if (!p) return { id: l.id, variantId: l.variantId, qty: l.qty, price: l.price, title: l.title };
+        const max = this.maxQty(p, l.variantId);
+        if (max < 1) return { id: l.id, variantId: l.variantId, qty: l.qty, price: l.price, title: l.title };
+        return { id: l.id, variantId: l.variantId, qty: Math.min(max, l.qty), price: l.price, title: l.title };
+      }).filter(Boolean);
+      this.save();
+    },
+
     /** Compara el carrito con el catálogo actual. */
     checkCart() {
       const out = [];
