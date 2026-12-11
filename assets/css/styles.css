@@ -1046,3 +1046,22 @@ ul, ol { margin: 0; }
 .variant__backups { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .variant__foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 720px) { .variant__grid { grid-template-columns: 1fr 1fr; } .variant__backups { grid-template-columns: 1fr; } }
+
+.shop-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 4px 0 22px; padding: 12px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); }
+.shop-filters .select, .shop-filters .field-inline { display: flex; flex-direction: column; gap: 4px; }
+.shop-filters span { font-size: 8.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.shop-filters input, .shop-filters select { height: 38px; min-width: 130px; }
+.shop-filters .link-more { border: 0; background: none; font-size: 11px; color: var(--accent-deep); padding: 0 4px 10px; }
+.shop-more { display: flex; justify-content: center; margin: 22px 0 8px; }
+.card--skeleton { border: 1px solid var(--line); border-radius: 2px; padding: 0; overflow: hidden; background: var(--surface); }
+.card--skeleton .card__media { aspect-ratio: 4 / 5; background: linear-gradient(100deg, var(--sand) 30%, #fff 50%, var(--sand) 70%); background-size: 200% 100%; animation: sk 1.2s infinite linear; }
+.sk-line { height: 10px; margin: 10px 12px; background: var(--sand); border-radius: 2px; }
+.sk-line--short { width: 55%; }
+@keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.step { border-top: 1px solid var(--line); padding-top: 14px; }
+.step__n { font: 500 10px/1 var(--f-mono); letter-spacing: .12em; color: var(--accent); }
+.step h3 { font-family: var(--f-display); font-size: 17px; font-weight: 300; margin: 8px 0 6px; }
+.step p { font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+@media (max-width: 860px) { .steps { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .steps { grid-template-columns: 1fr; } .shop-filters input, .shop-filters select { min-width: 0; width: 100%; } .shop-filters > * { flex: 1 1 45%; } }

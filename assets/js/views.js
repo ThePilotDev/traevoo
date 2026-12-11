@@ -132,7 +132,7 @@
       '</section>' +
 
       '<div class="brands"><div class="container brands__in">' +
-        brands.map((b) => '<span>' + b + '</span>').join('') +
+        brands.map((b) => '<a href="#/marca/' + encodeURIComponent(b) + '">' + b + '</a>').join('') +
       '</div></div>' +
 
       '<section class="section container">' +
@@ -197,6 +197,16 @@
       '</section>' +
 
       '<section class="section container">' +
+        secHead('06', 'Cómo comprar', null, null, 'Cuatro pasos, sin vueltas y sin letra pequeña.') +
+        '<div class="steps">' +
+          '<div class="step"><span class="step__n">01</span><h3>Elige tu pieza</h3><p>Filtra por categoría, condición o precio. Cada ficha dice qué hay y cuándo llega.</p></div>' +
+          '<div class="step"><span class="step__n">02</span><h3>Paga como prefieras</h3><p>Pago Móvil en bolívares, Binance o Zelle. Si pagas en divisas, aplica el descuento del día.</p></div>' +
+          '<div class="step"><span class="step__n">03</span><h3>Confirmamos contigo</h3><p>Te escribimos por WhatsApp con los datos de pago y el número de pedido.</p></div>' +
+          '<div class="step"><span class="step__n">04</span><h3>Recibes y sigues</h3><p>Eliges oficina de Zoom y ves el estado en tu cuenta, del despacho a la entrega.</p></div>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="section container">' +
         '<div class="values">' +
           '<div class="value"><span class="value__ic">' + ico('tag') + '</span><h3>Selección con criterio</h3><p>Cada producto se elige por calidad, precio y disponibilidad. No llenamos el catálogo por llenarlo.</p></div>' +
           '<div class="value"><span class="value__ic">' + ico('tag') + '</span><h3>Precio final en bolívares</h3><p>Calculado a la tasa BCV del día y visible desde el primer clic. Sin cargos que aparecen al final.</p></div>' +
@@ -231,21 +241,53 @@
      ======================================================= */
   V.shop = function (q, mode) {
     const cat = q.cat || 'Todas';
-    const term = (q.q || '').trim().toLowerCase();
+    const term = (q.q || '').trim();
+    const termLc = term.toLowerCase();
     const sort = q.sort || (mode === 'nuevo' ? 'nuevo' : 'destacado');
+    const cond = q.cond || '';
+    const avail = q.avail || '';
+    const min = Number(q.min) || 0;
+    const max = Number(q.max) || 0;
+    const step = 12;
+    const shown = Math.max(step, Number(q.n) || step);
+    const ready = !(ML.SB && ML.SB.enabled) || ML.catalogReady;
+    const fallo = !!(ML.SB && ML.SB.enabled && ML.catalogError);
 
     let list = S.all().slice();
     if (mode === 'ofertas') list = list.filter((p) => p.compare > p.price);
-    if (mode === 'nuevo') list = list.slice().sort((a, b) => String(b.added).localeCompare(String(a.added)));
     if (cat !== 'Todas') list = list.filter((p) => p.cat === cat);
-    if (term) list = list.filter((p) => (p.brand + ' ' + p.title + ' ' + p.sub + ' ' + p.cat).toLowerCase().indexOf(term) > -1);
+    if (termLc) list = list.filter((p) => (p.brand + ' ' + p.title + ' ' + (p.sub || '') + ' ' + p.cat).toLowerCase().indexOf(termLc) > -1);
+    if (avail) list = list.filter((p) => p.availability === avail);
+    if (cond === 'nuevo') list = list.filter((p) => /^nuevo/i.test(p.cond || ''));
+    else if (cond === 'como-nuevo') list = list.filter((p) => /^como nuevo/i.test(p.cond || ''));
+    else if (cond === 'reacondicionado') list = list.filter((p) => /^reacondicionado/i.test(p.cond || ''));
+    else if (cond === 'usado') list = list.filter((p) => /^usado/i.test(p.cond || ''));
+    if (min) list = list.filter((p) => S.fromPrice(p) >= min);
+    if (max) list = list.filter((p) => S.fromPrice(p) <= max);
 
-    if (sort === 'precio-asc') list.sort((a, b) => a.price - b.price);
-    else if (sort === 'precio-desc') list.sort((a, b) => b.price - a.price);
-    else if (sort === 'nuevo') list.sort((a, b) => String(b.added).localeCompare(String(a.added)));
+    if (sort === 'precio-asc') list.sort((a, b) => S.fromPrice(a) - S.fromPrice(b));
+    else if (sort === 'precio-desc') list.sort((a, b) => S.fromPrice(b) - S.fromPrice(a));
+    else if (sort === 'nuevo') list.sort((a, b) => String(b.added || '').localeCompare(String(a.added || '')));
     else list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
 
+    const total = list.length;
+    const page = list.slice(0, shown);
+
     const base = mode === 'ofertas' ? '#/ofertas' : mode === 'nuevo' ? '#/novedades' : '#/tienda';
+    const hrefWith = (over) => {
+      const cur = Object.assign({ cat: cat, q: term, sort: sort, cond: cond, avail: avail, min: min, max: max, n: shown }, over || {});
+      const params = [];
+      if (cur.cat && cur.cat !== 'Todas') params.push('cat=' + encodeURIComponent(cur.cat));
+      if (cur.q) params.push('q=' + encodeURIComponent(cur.q));
+      if (cur.sort && cur.sort !== 'destacado') params.push('sort=' + cur.sort);
+      if (cur.cond) params.push('cond=' + cur.cond);
+      if (cur.avail) params.push('avail=' + cur.avail);
+      if (cur.min) params.push('min=' + cur.min);
+      if (cur.max) params.push('max=' + cur.max);
+      if (cur.n && cur.n !== step) params.push('n=' + cur.n);
+      return base + (params.length ? '?' + params.join('&') : '');
+    };
+
     const title = mode === 'ofertas' ? 'Ofertas <em>seleccionadas</em>' : mode === 'nuevo' ? 'Recién <em>llegado</em>' : 'La <em>tienda</em>';
     const kicker = mode === 'ofertas' ? 'Precios de referencia' : mode === 'nuevo' ? 'Lo último que entró' : 'Catálogo';
     const sub = mode === 'ofertas'
@@ -254,29 +296,24 @@
         ? 'Lo que acaba de entrar al catálogo. Pocas unidades, condiciones verificadas y entrega a toda Venezuela.'
         : 'Tecnología, calzado, relojes, fotografía y objetos elegidos uno por uno. Precio final en bolívares, entrega Express o Smart.';
 
-    const chipHref = (c) => {
-      const params = [];
-      if (c !== 'Todas') params.push('cat=' + encodeURIComponent(c));
-      if (term) params.push('q=' + encodeURIComponent(q.q));
-      if (sort !== 'destacado') params.push('sort=' + sort);
-      return base + (params.length ? '?' + params.join('&') : '');
-    };
+    const filtrosActivos = !!(cond || avail || min || max);
+    const skeleton = '<div class="grid-cards">' + Array.from({ length: 8 }).map(() => '<div class="card card--skeleton"><div class="card__media"></div><div class="sk-line"></div><div class="sk-line sk-line--short"></div></div>').join('') + '</div>';
 
     const html =
       '<div class="container page-pad">' +
         '<div class="page-head">' +
-          '<p class="eyebrow">' + kicker + ' · ' + list.length + ' piezas</p>' +
+          '<p class="eyebrow">' + kicker + ' · ' + (ready ? total : '—') + ' piezas</p>' +
           '<h1 class="page-title">' + title + '</h1>' +
           '<p class="page-sub">' + sub + '</p>' +
         '</div>' +
         '<div class="shop-bar">' +
           '<div class="chips" role="tablist" aria-label="Categorías">' +
-            ['Todas'].concat(ML.CATS).map((c) => '<a class="chip' + (c === cat ? ' is-on' : '') + '" href="' + chipHref(c) + '">' + c + '</a>').join('') +
+            ['Todas'].concat(ML.CATS).map((c) => '<a class="chip' + (c === cat ? ' is-on' : '') + '" href="' + hrefWith({ cat: c, n: step }) + '">' + c + '</a>').join('') +
           '</div>' +
           '<div class="shop-tools">' +
             '<form class="shop-search" data-form="shop-search">' +
               ico('search') +
-              '<input name="q" type="search" value="' + esc(q.q || '') + '" placeholder="Buscar en Traevoo" aria-label="Buscar">' +
+              '<input name="q" type="search" value="' + esc(term) + '" placeholder="Buscar marca, modelo o producto" aria-label="Buscar">' +
               (cat !== 'Todas' ? '<input type="hidden" name="cat" value="' + esc(cat) + '">' : '') +
               (mode ? '<input type="hidden" name="mode" value="' + mode + '">' : '') +
             '</form>' +
@@ -289,8 +326,40 @@
           '</div>' +
         '</div>' +
 
-        (list.length ? grid(list, '', mode === 'ofertas' ? { ref: true } : null) :
-          '<div class="empty"><span class="empty__mark">' + ico('search') + '</span><h2>Nada por aquí todavía</h2><p>No encontramos piezas con ese filtro. Prueba con otra categoría o pídenos algo concreto.</p><a class="btn btn--primary" href="#/solicitar">Solicitar un producto</a></div>') +
+        '<form class="shop-filters" data-form="shop-filters">' +
+          (cat !== 'Todas' ? '<input type="hidden" name="cat" value="' + esc(cat) + '">' : '') +
+          (term ? '<input type="hidden" name="q" value="' + esc(term) + '">' : '') +
+          (mode ? '<input type="hidden" name="mode" value="' + mode + '">' : '') +
+          '<label class="select"><span>Condición</span><select name="cond">' +
+            '<option value="">Todas</option>' +
+            '<option value="nuevo"' + (cond === 'nuevo' ? ' selected' : '') + '>Nuevo</option>' +
+            '<option value="como-nuevo"' + (cond === 'como-nuevo' ? ' selected' : '') + '>Como nuevo</option>' +
+            '<option value="reacondicionado"' + (cond === 'reacondicionado' ? ' selected' : '') + '>Reacondicionado</option>' +
+            '<option value="usado"' + (cond === 'usado' ? ' selected' : '') + '>Usado</option>' +
+          '</select></label>' +
+          '<label class="select"><span>Disponibilidad</span><select name="avail">' +
+            '<option value="">Todas</option>' +
+            '<option value="inmediata"' + (avail === 'inmediata' ? ' selected' : '') + '>Entrega inmediata</option>' +
+            '<option value="limitada"' + (avail === 'limitada' ? ' selected' : '') + '>Stock limitado</option>' +
+            '<option value="bajo-pedido"' + (avail === 'bajo-pedido' ? ' selected' : '') + '>Bajo pedido</option>' +
+          '</select></label>' +
+          '<label class="field-inline"><span>Desde US$</span><input name="min" type="number" min="0" step="10" value="' + (min || '') + '" placeholder="0"></label>' +
+          '<label class="field-inline"><span>Hasta US$</span><input name="max" type="number" min="0" step="10" value="' + (max || '') + '" placeholder="∞"></label>' +
+          '<button class="btn btn--primary btn--sm" type="submit">Aplicar</button>' +
+          (filtrosActivos ? '<a class="link-more" href="' + hrefWith({ cond: '', avail: '', min: 0, max: 0, n: step }) + '">Limpiar filtros</a>' : '') +
+        '</form>' +
+
+        (fallo
+          ? '<div class="empty"><span class="empty__mark">' + ico('box') + '</span><h2>No pudimos cargar el catálogo</h2><p>Revisa tu conexión y vuelve a intentar.</p><button class="btn btn--primary" data-action="retry-catalog">Reintentar</button></div>'
+          : !ready
+            ? skeleton
+            : (page.length
+                ? grid(page, '', mode === 'ofertas' ? { ref: true } : null)
+                : '<div class="empty"><span class="empty__mark">' + ico('search') + '</span><h2>Nada por aquí todavía</h2><p>No encontramos piezas con ese filtro. Prueba con otra categoría o pídenos algo concreto.</p><a class="btn btn--primary" href="#/solicitar">Solicitar un producto</a></div>')) +
+
+        (ready && total > shown
+          ? '<div class="shop-more"><a class="btn btn--line" href="' + hrefWith({ n: shown + step }) + '">Ver más · ' + (total - shown) + ' restantes</a></div>'
+          : '') +
 
         '<div class="shop-foot">' +
           '<p class="muted">' + ico('search') + ' ¿No lo encuentras? Cuéntanos qué buscas y lo conseguimos.</p>' +
@@ -299,6 +368,24 @@
       '</div>';
 
     return { title: (mode === 'ofertas' ? 'Ofertas' : mode === 'nuevo' ? 'Novedades' : 'Tienda') + ' — Traevoo', html, cleanup: null };
+  };
+
+  /* =======================================================
+     MARCA
+     ======================================================= */
+  V.brand = function (name) {
+    const brand = String(name || '').trim();
+    const list = S.all().filter((p) => p.brand.toLowerCase() === brand.toLowerCase());
+    const html =
+      '<div class="container page-pad">' +
+        '<div class="page-head">' +
+          '<p class="eyebrow">Marca · ' + list.length + ' piezas</p>' +
+          '<h1 class="page-title">' + esc(brand) + '</h1>' +
+          '<p class="page-sub">Todo lo que tenemos de ' + esc(brand) + ', con precio final en bolívares y entrega a toda Venezuela.</p>' +
+        '</div>' +
+        (list.length ? grid(list) : '<div class="empty"><span class="empty__mark">' + ico('tag') + '</span><h2>Sin piezas de ' + esc(brand) + ' por ahora</h2><p>Podemos conseguirla: cuéntanos el modelo exacto.</p><a class="btn btn--primary" href="#/solicitar">Solicitar un producto</a></div>') +
+      '</div>';
+    return { title: esc(brand) + ' — Traevoo', html, cleanup: null };
   };
 
   /* =======================================================
@@ -376,7 +463,7 @@
           '</div>' +
 
           '<div class="pdp__info">' +
-            '<div class="pdp__top"><span class="pdp__brand">' + esc(p.brand) + '</span><span class="pdp__cat">' + esc(p.cat) + '</span></div>' +
+            '<div class="pdp__top"><a class="pdp__brand" href="#/marca/' + encodeURIComponent(p.brand) + '">' + esc(p.brand) + '</a><span class="pdp__cat">' + esc(p.cat) + '</span></div>' +
             '<h1 class="pdp__title">' + esc(p.brand) + ' ' + esc(p.title) + '</h1>' +
             '<p class="pdp__sub">' + esc(p.sub) + '</p>' +
 
