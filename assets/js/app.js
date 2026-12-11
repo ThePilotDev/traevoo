@@ -561,6 +561,34 @@
       });
       return;
     }
+    if (a === 'pdp-thumb') {
+      e.preventDefault();
+      const src = el.getAttribute('data-src');
+      const box = document.getElementById('galleryMain');
+      const main = box ? box.querySelector('img') : null;
+      if (main && src) { main.removeAttribute('srcset'); main.removeAttribute('sizes'); main.src = src; }
+      if (box) box.setAttribute('data-src', src);
+      Array.from(document.querySelectorAll('.gallery__thumbs .thumb')).forEach(function (t) { t.classList.toggle('is-on', t === el); });
+      return;
+    }
+    if (a === 'pdp-zoom') {
+      e.preventDefault();
+      const src = el.getAttribute('data-src');
+      if (!src) return;
+      ML.openModal('<div class="zoom"><button class="modal__x" data-action="close-modal" aria-label="Cerrar">' + ML.icon('x') + '</button><img src="' + ML.esc(src) + '" alt=""></div>', { label: 'Foto', cls: 'modal--zoom' });
+      return;
+    }
+    if (a === 'share') {
+      e.preventDefault();
+      const prod = S.byId(id);
+      const url = location.origin + location.pathname + '#/p/' + (prod ? prod.slug : '');
+      if (navigator.share) {
+        navigator.share({ title: prod ? prod.brand + ' ' + prod.title : 'Traevoo', url: url }).catch(function () {});
+      } else {
+        ML.copy(url);
+      }
+      return;
+    }
     if (a === 'pdp-variant') {
       e.preventDefault();
       ML._sel = ML._sel || {};
@@ -777,6 +805,7 @@
       gallerySet([prod.img].concat(prod.images || []));
       set('img', prod.img || '');
       set('specs', (prod.specs || []).join('\n'));
+      set('details', Object.keys(prod.details || {}).map(function (k) { return k + ': ' + prod.details[k]; }).join('\n'));
       variantsSet(prod.variants || []);
       const savedLinks = prod.links || [];
       ['sup1', 'sup2', 'sup3'].forEach(function (n, i) { set(n, savedLinks[i] && savedLinks[i].url ? savedLinks[i].url : ''); });
@@ -1223,6 +1252,11 @@
         return { url: url, label: 'Proveedor ' + (i + 1), itemId: k ? k.id : null, variationId: k ? k.variation : null };
       }).filter(Boolean);
       const specs = String(fd.get('specs') || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const details = {};
+      String(fd.get('details') || '').split('\n').forEach(function (line) {
+        const m2 = line.match(/^\s*([^:]{2,40}):\s*(.+)$/);
+        if (m2) details[m2[1].trim()] = m2[2].trim();
+      });
       const product = {
         id: slug, slug: slug, brand: brand, title: title,
         images: (ML._gallery || []).slice(),
@@ -1237,6 +1271,7 @@
         added: new Date().toISOString().slice(0, 10),
         tags: ['nuevo'],
         specs: specs.length ? specs : ['Producto importado', 'Revisado antes de enviar'],
+        details: details,
         links: linkList,
         variants: variantsList,
         supplier: { name: (linkList[0] && linkList[0].label) || 'Proveedor por definir', url: (linkList[0] && linkList[0].url) || '', links: suppliers }

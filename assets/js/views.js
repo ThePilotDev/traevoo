@@ -464,6 +464,8 @@
     const price = sel ? (Number(sel.price) || p.price) : S.fromPrice(p);
     const img = (sel && sel.image) ? sel.image : p.img;
     const range = S.hasRange(p);
+    const gallery = [img].concat((p.images || []).filter(Boolean)).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).slice(0, 6);
+
     const fav = S.isFav(p.id);
     const a = availOf(p);
     const soldout = !S.isAvailable(p);
@@ -478,11 +480,13 @@
         '<div class="pdp">' +
           '<div class="pdp__gallery">' +
             '<div class="gallery" id="gallery">' +
-              '<div class="gallery__main" id="galleryMain">' + imgTag(img, p.brand + ' ' + p.title, { eager: true, sizes: '(max-width: 860px) 100vw, 50vw' }) + '</div>' +
+              '<button class="gallery__main" id="galleryMain" data-action="pdp-zoom" data-src="' + esc(gallery[0]) + '" aria-label="Ampliar foto">' +
+                imgTag(gallery[0], p.brand + ' ' + p.title, { eager: true, sizes: '(max-width: 860px) 100vw, 50vw' }) +
+              '</button>' +
               '<div class="gallery__thumbs">' +
-                '<button class="thumb is-on" data-thumb="0" aria-label="Vista principal"><img src="' + p.img + '" alt=""></button>' +
-                '<button class="thumb" data-thumb="1" aria-label="Detalle"><img src="' + p.img + '" alt="" class="is-crop"></button>' +
-                '<button class="thumb" data-thumb="2" aria-label="Otro detalle"><img src="' + p.img + '" alt="" class="is-crop2"></button>' +
+                gallery.map(function (src, i) {
+                  return '<button class="thumb' + (i === 0 ? ' is-on' : '') + '" data-action="pdp-thumb" data-src="' + esc(src) + '" aria-label="Foto ' + (i + 1) + '">' + imgTag(src, '', { sizes: '72px' }) + '</button>';
+                }).join('') +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -522,6 +526,7 @@
               : '<div class="pdp__actions">' +
                   '<div class="qty"><button type="button" data-action="pdp-qty" data-id="' + p.id + '" data-delta="-1" aria-label="Quitar uno">' + ico('minus') + '</button><span id="pdpQty">1</span><button type="button" data-action="pdp-qty" data-id="' + p.id + '" data-delta="1" aria-label="Añadir uno">' + ico('plus') + '</button></div>' +
                   '<button class="btn btn--primary btn--grow" data-action="add" data-id="' + p.id + '" data-variant="' + (selId || '') + '" data-qty-target="pdpQty">Añadir al carrito</button>' +
+                  '<button class="btn-icon" data-action="share" data-id="' + p.id + '" aria-label="Compartir producto">' + ico('share') + '</button>' +
                   '<button class="btn-icon' + (fav ? ' is-on' : '') + '" data-action="fav" data-id="' + p.id + '" aria-label="Guardar" aria-pressed="' + fav + '">' + ico('heart') + '</button>' +
                 '</div>') +
 
@@ -532,7 +537,12 @@
             '</div>' +
 
             '<div class="accordion">' +
-              '<details open><summary>Especificaciones' + ico('plus') + '</summary><div class="accordion__body"><ul class="specs">' + p.specs.map((s) => '<li>' + ico('check') + esc(s) + '</li>').join('') + '</ul></div></details>' +
+              '<details open><summary>Especificaciones' + ico('plus') + '</summary><div class="accordion__body">' +
+                (p.details && Object.keys(p.details).length
+                  ? '<dl class="spec-table">' + Object.keys(p.details).map(function (k) { return '<div><dt>' + esc(k) + '</dt><dd>' + esc(p.details[k]) + '</dd></div>'; }).join('') + '</dl>'
+                  : '') +
+                '<ul class="specs">' + (p.specs || []).map((s2) => '<li>' + ico('check') + esc(s2) + '</li>').join('') + '</ul>' +
+              '</div></details>' +
               '<details><summary>Condición y procedencia' + ico('plus') + '</summary><div class="accordion__body"><p><strong>' + esc(p.cond) + '.</strong> Producto importado, revisado por Traevoo antes de enviarse. La ficha indica la condición exacta; si necesitas fotos reales de la pieza, pídelas por WhatsApp antes de comprar.</p><p>Disponibilidad: ' + a.label.toLowerCase() + '. Confirmamos existencias antes de procesar el pago.</p></div></details>' +
               '<details><summary>Entrega' + ico('plus') + '</summary><div class="accordion__body"><p>Preparamos tu pedido y lo enviamos con el servicio que elijas en el checkout. ' + delivs.map((k) => C.delivery[k].label + ': ' + C.delivery[k].days).join('. ') + '. Te avisamos en cada cambio de estado desde tu cuenta.</p></div></details>' +
               '<details><summary>Garantía y devoluciones' + ico('plus') + '</summary><div class="accordion__body"><p>Garantía Traevoo de 30 días por defectos de funcionamiento. Si el producto no coincide con lo publicado o llega dañado, tienes 48 horas desde la entrega para reportarlo con fotos y lo resolvemos con reembolso o reemplazo.</p></div></details>' +
@@ -1187,6 +1197,7 @@
                 '<small class="hint" id="supStatus">Los respaldos solo se usan si son la misma variante.</small>' +
               '</div>' +
               '<label class="field field--full"><span>Especificaciones (una por línea)</span><textarea name="specs" rows="3" placeholder="Batería 30 h&#10;Bluetooth 5.3"></textarea></label>' +
+              '<label class="field field--full"><span>Ficha técnica (Clave: valor por línea)</span><textarea name="details" rows="4" placeholder="Batería: 89%&#10;Desbloqueo: Libre de fábrica&#10;IMEI: 35…&#10;Red: 5G"></textarea><small class="hint">En celulares: batería, desbloqueo, IMEI y red.</small></label>' +
             '</div>' +
             '<div class="ship-checks"><span class="eyebrow">Entregas disponibles</span>' +
               '<label class="check-line"><input type="checkbox" name="express" checked> Traevoo Express</label>' +

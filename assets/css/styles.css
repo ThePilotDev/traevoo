@@ -1068,3 +1068,11 @@ ul, ol { margin: 0; }
 
 .chips--sub { margin: -6px 0 16px; }
 .chip--sm { padding: 5px 9px; font-size: 10.5px; }
+
+.spec-table { display: grid; gap: 0; margin-bottom: 12px; border-top: 1px solid var(--line); }
+.spec-table > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.spec-table dt { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.spec-table dd { font-size: 12px; text-align: right; }
+.gallery__main { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.modal--zoom { max-width: 92vw; background: var(--paper); padding: 10px; }
+.zoom img { display: block; max-width: 88vw; max-height: 82vh; width: auto; height: auto; }

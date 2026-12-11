@@ -70,6 +70,12 @@ async function runZoom() {
   console.log('directorio actualizado a solo Zoom');
 }
 
+async function runDetails() {
+  const sql = await readFile(join(__dirname, 'details.sql'), 'utf8');
+  await client.query(sql);
+  console.log('columna details aplicada');
+}
+
 async function runSubs() {
   const sql = await readFile(join(__dirname, 'subs.sql'), 'utf8');
   await client.query(sql);
@@ -169,6 +175,7 @@ async function main() {
     else if (cmd === 'variants') await runVariants();
     else if (cmd === 'stock') await runStock();
     else if (cmd === 'subs') await runSubs();
+    else if (cmd === 'details') await runDetails();
     else if (cmd === 'zoom') await runZoom();
     else if (cmd === 'seed') await runSeed();
     else if (cmd === 'reset') {
