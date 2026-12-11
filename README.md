@@ -232,10 +232,21 @@ node supabase/db.mjs seed       # 19 productos desde data.js
 |---|---|
 | Registro | Correo + contraseña, nombre, cédula, teléfono, agencia (MRW/Zoom/Tealca), estado, ciudad y agencia de retiro; términos obligatorios |
 | Verificación | Supabase envía el correo; la app muestra «revisa tu correo» con opción de reenviar |
-| Google | OAuth real; el perfil se crea igual, y los datos faltantes se completan en Mi cuenta → Datos |
+| Google | OAuth real; al volver se abre **Completar perfil** para pedir cédula, teléfono y agencia |
 | Recuperación | Enlace por correo → la app abre el formulario de contraseña nueva |
 | Sesión | Token con refresh automático; si vence, se refresca y se repite la petición |
 | Cierre | `POST /auth/v1/logout` y limpieza local |
+
+### Verificación de correo
+
+Con `Confirm email` activo (estado actual), el registro no inicia sesión hasta que el usuario abre el enlace. Supabase usa su SMTP compartido, que tiene un límite de pocos correos por hora y suele caer en spam.
+
+Dos caminos, ambos en Authentication:
+
+1. **Producción (recomendado):** conectar SMTP propio (Resend, Postmark, SendGrid) y dejar la confirmación activada.
+2. **Para probar hoy:** desactivar `Confirm email`. El registro inicia sesión al instante y la verificación se puede reactivar después.
+
+La app traduce los errores de Supabase (`rate limit`, `invalid login`, `email not confirmed`, correo ya registrado) para que el usuario sepa qué pasó.
 
 ### Roles
 

@@ -199,20 +199,27 @@
       return true;
     },
 
-    /* Lee #access_token=... que devuelve Supabase (Google, confirmación o recuperación) */
+    /* Lee lo que devuelve Supabase: sesión (#access_token) o error (#error) */
     async consumeOAuthHash() {
       const raw = location.hash || '';
-      if (raw.indexOf('access_token=') === -1) return null;
+      if (raw.indexOf('access_token=') === -1 && raw.indexOf('error') === -1) return null;
       const params = new URLSearchParams(raw.replace(/^#/, ''));
+
+      const err = params.get('error_description') || params.get('error');
+      if (err) {
+        history.replaceState(null, '', location.pathname + location.search + '#/');
+        return { error: err.replace(/\+/g, ' ') };
+      }
+
       const access = params.get('access_token');
+      if (!access) return null;
       const refresh = params.get('refresh_token');
       const expires = params.get('expires_in');
       const type = params.get('type') || 'oauth';
-      if (!access) return null;
       this._setSession({ access_token: access, refresh_token: refresh, expires_in: Number(expires) || 3600 });
       history.replaceState(null, '', location.pathname + location.search + '#/');
       await this.loadUser();
-      return type;
+      return { type: type };
     },
 
     async roles() {

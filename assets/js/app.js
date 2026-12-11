@@ -155,6 +155,19 @@
   const CARRIERS = [['tealca', 'Tealca'], ['mrw', 'MRW'], ['zoom', 'Zoom']];
   const GUARD_KEY = 'traevoo.auth.guard';
 
+
+  function authError(msg) {
+    const m = String(msg || '').toLowerCase();
+    if (m.indexOf('rate limit') > -1) return 'Demasiados correos en poco tiempo. Espera unos minutos o escribe a hola@traevoo.com.';
+    if (m.indexOf('invalid login') > -1) return 'Correo o contraseña incorrectos.';
+    if (m.indexOf('email not confirmed') > -1) return 'Confirma tu correo antes de entrar. Revisa tu bandeja y el spam.';
+    if (m.indexOf('already registered') > -1 || m.indexOf('user already') > -1) return 'Ese correo ya tiene cuenta. Entra o recupera la contraseña.';
+    if (m.indexOf('should be at least') > -1) return 'La contraseña es demasiado corta.';
+    if (m.indexOf('is invalid') > -1) return 'Ese correo no parece válido.';
+    if (m.indexOf('for security purposes') > -1) return 'Espera unos segundos antes de reintentar.';
+    return msg || 'No se pudo completar. Intenta de nuevo.';
+  }
+
   function authMsg(msg, kind) {
     const el = $('#authMsg');
     if (!el) return;
@@ -620,7 +633,7 @@
           const r = await ML.SB.signIn(email, pass);
           if (!r.ok) {
             const n = guardFail(email);
-            authMsg(r.error + (n >= 3 ? ' · Espera un minuto antes de reintentar.' : ''), 'err');
+            authMsg(authError(r.error) + (n >= 3 ? ' Espera un minuto antes de reintentar.' : ''), 'err');
             return;
           }
           guardClear();
@@ -632,6 +645,7 @@
           updateChrome();
           const p = parse().path;
           if (p === '/cuenta' || p === '/checkout' || p === '/admin') render();
+          setTimeout(maybeCompleteProfile, 500);
           return;
         }
 
@@ -641,7 +655,7 @@
           if (!/^0\d{3}[- ]?\d{7}$/.test(meta.phone.replace(/\s+/g, ' '))) { authMsg('Revisa el teléfono: 0414 123 4567.', 'err'); return; }
           if (!meta.terms) { authMsg('Acepta los términos y la política de privacidad.', 'err'); return; }
           const r = await ML.SB.signUp(email, pass, meta);
-          if (!r.ok) { authMsg(r.error, 'err'); return; }
+          if (!r.ok) { authMsg(authError(r.error), 'err'); return; }
           if (r.needsConfirmation) { showConfirm(email); return; }
           const u = ML.SB.user();
           S.login(u.email, u.name);
@@ -655,7 +669,7 @@
 
         if (mode === 'forgot') {
           const r = await ML.SB.recover(email);
-          if (!r.ok) { authMsg(r.error, 'err'); return; }
+          if (!r.ok) { authMsg(authError(r.error), 'err'); return; }
           authMsg('Te enviamos un enlace a ' + email + '. Revisa también el spam.', 'ok');
           form.reset();
           return;
@@ -665,11 +679,44 @@
           const p2 = String(fd.get('pass2') || '');
           if (pass !== p2) { authMsg('Las contraseñas no coinciden.', 'err'); return; }
           const r = await ML.SB.updatePassword(pass);
-          if (!r.ok) { authMsg(r.error, 'err'); return; }
+          if (!r.ok) { authMsg(authError(r.error), 'err'); return; }
           ML.closeModal();
           ML.toast('Contraseña actualizada', 'ok');
           return;
         }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+      return;
+    }
+    if (kind === 'complete') {
+      e.preventDefault();
+      const cedula = String(fd.get('cedula') || '').trim().toUpperCase();
+      const phone = String(fd.get('phone') || '').trim();
+      const carrier = String(fd.get('carrier') || '');
+      const state = String(fd.get('state') || '');
+      const city = String(fd.get('city') || '');
+      const branchId = String(fd.get('branch_id') || '');
+      const terms = !!fd.get('terms');
+      if (!/^[VE]-?\d{6,9}$/.test(cedula)) { ML.toast('Revisa la cédula: V-12345678', 'err'); return; }
+      if (!/^0\d{3}[- ]?\d{7}$/.test(phone)) { ML.toast('Revisa el teléfono: 0414 123 4567', 'err'); return; }
+      if (!terms) { ML.toast('Acepta los términos para continuar', 'err'); return; }
+      const btn = form.querySelector('button[type=submit]');
+      if (btn) btn.disabled = true;
+      try {
+        const r = await ML.SB.updateProfile({
+          cedula: cedula, phone: phone, carrier: carrier, state: state, city: city,
+          branch_id: branchId || null,
+          terms_accepted_at: terms ? new Date().toISOString() : null
+        });
+        if (!r.ok) { ML.toast('No se pudo guardar. Intenta de nuevo.', 'err'); return; }
+        ML.profile = Object.assign(ML.profile || {}, {
+          cedula: cedula, phone: phone, carrier: carrier, state: state, city: city, branch_id: branchId || null
+        });
+        ML.closeModal();
+        ML.toast('Perfil completo', 'ok');
+        updateChrome();
+        render();
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -796,6 +843,94 @@
     }
   });
 
+  /* ---------- completar perfil (Google o cuentas antiguas) ---------- */
+  function openCompleteProfile(p) {
+    const prof = p || {};
+    const opt = function (list, sel) {
+      return list.map(function (v) { return '<option value="' + v[0] + '"' + (v[0] === sel ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('');
+    };
+    ML.openModal(
+      '<div class="auth-modal">' +
+        '<button class="modal__x" data-action="close-modal" aria-label="Cerrar">' + ML.icon('x') + '</button>' +
+        '<div class="auth-modal__brand"><span class="logo__mark-sm">' + brandMark() + '</span><span>traevoo</span></div>' +
+        '<h2 class="auth-modal__title">Completa tu perfil</h2>' +
+        '<p class="auth-modal__sub">Nos faltan estos datos para poder despachar tu pedido.</p>' +
+        '<form data-form="complete">' +
+          '<div class="field-grid">' +
+            '<label class="field"><span>Cédula</span><input name="cedula" required value="' + ML.esc(prof.cedula || '') + '" placeholder="V-12345678"></label>' +
+            '<label class="field"><span>Teléfono</span><input name="phone" required value="' + ML.esc(prof.phone || '') + '" placeholder="0414 123 4567"></label>' +
+            '<label class="field"><span>Agencia</span><select name="carrier">' +
+              opt([['tealca', 'Tealca'], ['mrw', 'MRW'], ['zoom', 'Zoom']], prof.carrier || 'tealca') +
+            '</select></label>' +
+            '<label class="field"><span>Estado</span><select name="state">' +
+              opt(STATES.map(function (s) { return [s, s]; }), prof.state || 'Distrito Capital') +
+            '</select></label>' +
+            '<label class="field field--full"><span>Ciudad</span><select name="city"></select></label>' +
+            '<label class="field field--full"><span>Agencia de retiro</span><select name="branch_id"></select></label>' +
+          '</div>' +
+          '<p class="hint" data-branch-note hidden></p>' +
+          '<label class="check"><input type="checkbox" name="terms" ' + (prof.terms_accepted_at ? 'checked' : '') + ' required><span>Acepto los <a href="#/legal#terminos" target="_blank">términos</a> y la <a href="#/legal#privacidad" target="_blank">privacidad</a>.</span></label>' +
+          '<button class="btn btn--primary btn--block" type="submit">Guardar y continuar</button>' +
+        '</form>' +
+        '<p class="auth-demo">' + ML.icon('lock') + ' Puedes cambiar estos datos después en Mi cuenta.</p>' +
+      '</div>',
+      { label: 'Completa tu perfil', cls: 'modal--auth', onMount: mountCompleteProfile }
+    );
+  }
+
+  async function mountCompleteProfile(root) {
+    const form = $('[data-form=complete]', root);
+    if (!form) return;
+    const carrier = form.querySelector('[name=carrier]');
+    const state = form.querySelector('[name=state]');
+    const city = form.querySelector('[name=city]');
+    const branch = form.querySelector('[name=branch_id]');
+    const note = form.querySelector('[data-branch-note]');
+
+    let all = ML._branches;
+    if (!all) { all = (ML.SB && ML.SB.enabled) ? await ML.SB.branches() : []; ML._branches = all; }
+
+    function citiesFor(car, st) {
+      const out = [];
+      all.forEach(function (b) { if (b.carrier === car && b.state === st && out.indexOf(b.city) === -1) out.push(b.city); });
+      return out;
+    }
+    function fillBranches() {
+      const list = all.filter(function (b) { return b.carrier === carrier.value && b.state === state.value && b.city === city.value; });
+      if (list.length) {
+        branch.innerHTML = list.map(function (b) { return '<option value="' + b.id + '">' + b.name + (b.address ? ' — ' + b.address : '') + '</option>'; }).join('');
+        if (note) note.hidden = true;
+      } else {
+        branch.innerHTML = '<option value="">Por confirmar al despachar</option>';
+        if (note) { note.hidden = false; note.textContent = 'Aún no hay agencias cargadas para esa ciudad. La confirmamos al despachar.'; }
+      }
+    }
+    function fillCities() {
+      let cities = citiesFor(carrier.value, state.value);
+      if (!cities.length) {
+        const alt = all.filter(function (b) { return b.carrier === carrier.value; }).map(function (b) { return b.state; })[0];
+        if (alt && alt !== state.value) { state.value = alt; cities = citiesFor(carrier.value, state.value); }
+      }
+      city.innerHTML = cities.length ? cities.map(function (c) { return '<option>' + c + '</option>'; }).join('') : '<option value="">Por confirmar</option>';
+      fillBranches();
+    }
+    carrier.addEventListener('change', fillCities);
+    state.addEventListener('change', fillCities);
+    city.addEventListener('change', fillBranches);
+    fillCities();
+    const first = form.querySelector('[name=cedula]');
+    if (first) first.focus();
+  }
+
+  function maybeCompleteProfile() {
+    if (ML._completeAsked) return;
+    if (!(ML.SB && ML.SB.enabled && ML.SB.session)) return;
+    const p = ML.profile || {};
+    if (p.cedula && p.carrier) return;
+    ML._completeAsked = true;
+    openCompleteProfile(p);
+  }
+
   /* ---------- pedidos remotos ---------- */
   function mapOrder(r) {
     return {
@@ -821,14 +956,23 @@
 
     if (ML.SB && ML.SB.enabled) {
       try {
-        const hashType = await ML.SB.consumeOAuthHash();
+        const hashResult = await ML.SB.consumeOAuthHash();
         await ML.SB.init();
         const u = ML.SB.user();
-        if (u && !S.state.user) S.login(u.email, u.name);
-        if (hashType) {
+        if (u) {
+          S.login(u.email, u.name);
           await loadIdentity();
-          if (hashType === 'recovery') setTimeout(function () { openAuth('reset'); }, 400);
-          else if (hashType === 'signup') ML.toast('Correo verificado', 'ok');
+          setTimeout(maybeCompleteProfile, 900);
+        } else if (S.state.user) {
+          // no hay sesión remota: no conserves un usuario viejo del navegador
+          S.logout();
+        }
+        if (hashResult && hashResult.error) {
+          ML.toast('No se pudo iniciar sesión: ' + hashResult.error, 'err');
+        } else if (hashResult && hashResult.type) {
+          if (hashResult.type === 'recovery') setTimeout(function () { openAuth('reset'); }, 400);
+          else if (hashResult.type === 'signup') ML.toast('Correo verificado', 'ok');
+          else if (u) setTimeout(maybeCompleteProfile, 600);
         }
       } catch (e) {}
     }
