@@ -601,29 +601,63 @@
       if (!link) { if (msg) { msg.hidden = false; msg.textContent = 'Pega el enlace del artículo.'; } return; }
       el.disabled = true;
       if (msg) { msg.hidden = false; msg.textContent = 'Consultando eBay…'; }
-      fetch('/api/ebay/lookup?url=' + encodeURIComponent(link))
-        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-        .then(function (res) {
-          const d = res.d || {};
-          if (!res.ok) {
-            if (msg) msg.textContent = (d.error || 'No se pudo importar') + (d.hint ? ' · ' + d.hint : '');
-            return;
+
+      (async function () {
+        const form = document.querySelector('[data-form=admin]');
+        const primary = variantKey(link);
+        let res = await ebayLookup(link);
+        let usado = '';
+
+        // Respaldos: solo si son exactamente la misma variante.
+        if (!res.ok && primary && form) {
+          for (const name of ['sup2', 'sup3']) {
+            const field = form.querySelector('[name=' + name + ']');
+            const alt = field ? String(field.value || '').trim() : '';
+            if (!alt) continue;
+            const k = variantKey(alt);
+            if (!k || k.key !== primary.key) continue;
+            const again = await ebayLookup(alt);
+            if (again.ok) { res = again; usado = name.replace('sup', 'respaldo '); break; }
           }
-          const form = document.querySelector('[data-form=admin]');
-          if (!form) return;
-          const set = function (name, value) { const f = form.querySelector('[name=' + name + ']'); if (f) f.value = value; };
+        }
+
+        if (!res.ok) {
+          if (msg) msg.textContent = (res.d.error || 'No se pudo importar') + (res.d.hint ? ' · ' + res.d.hint : '');
+          return;
+        }
+
+        const d = res.d || {};
+        const rate = (ML.CONFIG.ebay && ML.CONFIG.ebay.taxRate) || 0;
+        const shipping = Number(d.shipping) || 0;
+        const base = Number(d.price) || 0;
+        const tax = Math.round(base * rate * 100) / 100;
+        const landed = Math.round((base + shipping + tax) * 100) / 100;
+
+        if (form) {
+          const set = function (name, value) { const f2 = form.querySelector('[name=' + name + ']'); if (f2) f2.value = value; };
+          const sup1 = form.querySelector('[name=sup1]');
+          if (sup1 && !String(sup1.value || '').trim()) sup1.value = link;
           gallerySet([d.image].concat(d.images || []));
           set('title', d.title || '');
           set('brand', d.brand || 'eBay');
           set('img', d.image || '');
-          set('cost', d.price || '');
+          set('cost', landed);
           set('margin', 10);
           const cost = form.querySelector('[name=cost]');
           if (cost) cost.dispatchEvent(new Event('input', { bubbles: true }));
-          if (msg) msg.textContent = 'Importado: ' + (d.title || '') + ' · ' + (d.currency || 'USD') + ' ' + (d.price || 0) + '. Revisa y guarda.';
-          ML.toast('Producto importado de eBay', 'ok');
-        })
-        .catch(function () { if (msg) msg.textContent = 'No se pudo consultar eBay.'; })
+          supAnalysis();
+        }
+
+        if (msg) {
+          msg.textContent = 'Importado: ' + (d.title || '') +
+            ' · artículo ' + ML.fmtUSD(base) +
+            (shipping ? ' + envío ' + ML.fmtUSD(shipping) : '') +
+            ' + tax ' + Math.round(rate * 100) + '% ' + ML.fmtUSD(tax) +
+            ' = costo ' + ML.fmtUSD(landed) +
+            (usado ? ' · usado el ' + usado : '');
+        }
+        ML.toast('Producto importado de eBay', 'ok');
+      })().catch(function () { if (msg) msg.textContent = 'No se pudo consultar eBay.'; })
         .finally(function () { el.disabled = false; });
       return;
     }
@@ -684,7 +718,9 @@
       gallerySet([prod.img].concat(prod.images || []));
       set('img', prod.img || '');
       set('specs', (prod.specs || []).join('\n'));
-      set('suppliers', (prod.supplier && prod.supplier.links ? prod.supplier.links.join('\n') : ''));
+      const savedLinks = prod.links || [];
+      ['sup1', 'sup2', 'sup3'].forEach(function (n, i) { set(n, savedLinks[i] && savedLinks[i].url ? savedLinks[i].url : ''); });
+      supAnalysis();
       const title = document.getElementById('admTitle');
       if (title) title.innerHTML = ML.icon('pencil') + ' Editar producto';
       form.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -730,6 +766,11 @@
   });
 
   /* ---------- cambios ---------- */
+  document.addEventListener('input', function (e) {
+    const t = e.target;
+    if (t && /^sup[123]$/.test(t.name || '')) supAnalysis();
+  });
+
   document.addEventListener('change', function (e) {
     const t = e.target;
     if (t.id === 'admFile' && t.files && t.files.length) {
@@ -1067,6 +1108,12 @@
       const slugBase = (brand + ' ' + title).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       const slug = slugBase.slice(0, 48) + '-' + Date.now().toString(36).slice(-4);
       const suppliers = String(fd.get('suppliers') || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const linkList = ['sup1', 'sup2', 'sup3'].map(function (n, i) {
+        const url = String(fd.get(n) || '').trim();
+        if (!url) return null;
+        const k = variantKey(url);
+        return { url: url, label: 'Proveedor ' + (i + 1), itemId: k ? k.id : null, variationId: k ? k.variation : null };
+      }).filter(Boolean);
       const specs = String(fd.get('specs') || '').split('\n').map((s) => s.trim()).filter(Boolean);
       const product = {
         id: slug, slug: slug, brand: brand, title: title,
@@ -1081,7 +1128,8 @@
         added: new Date().toISOString().slice(0, 10),
         tags: ['nuevo'],
         specs: specs.length ? specs : ['Producto importado', 'Revisado antes de enviar'],
-        supplier: { name: suppliers[0] || 'Proveedor por definir', url: suppliers[1] || '', links: suppliers }
+        links: linkList,
+        supplier: { name: (linkList[0] && linkList[0].label) || 'Proveedor por definir', url: (linkList[0] && linkList[0].url) || '', links: suppliers }
       };
       const editing = String(fd.get('editing') || '');
       if (ML.SB && ML.SB.enabled && ML.SB.session && (S.state.roles || []).indexOf('admin') > -1 && editing) {
@@ -1149,6 +1197,39 @@
       if (root && root.children.length) ML.closeModal();
     }
   });
+
+  /* ---------- proveedores y variantes ---------- */
+  function variantKey(url) {
+    const raw = String(url || '').trim();
+    if (!raw) return null;
+    const m = raw.match(/\/itm\/(?:[^/?#]+\/)?(\d{9,15})/);
+    const id = m ? m[1] : (/^\d{9,15}$/.test(raw) ? raw : null);
+    if (!id) return null;
+    let variation = null;
+    try { variation = new URL(raw).searchParams.get('var'); } catch (e) {}
+    return { id: id, variation: variation || null, key: id + '|' + (variation || '0') };
+  }
+
+  function supAnalysis() {
+    const form = document.querySelector('[data-form=admin]');
+    const el = $('#supStatus');
+    if (!form || !el) return;
+    const keys = ['sup1', 'sup2', 'sup3']
+      .map(function (n) { const i = form.querySelector('[name=' + n + ']'); return i ? i.value.trim() : ''; })
+      .filter(Boolean).map(variantKey).filter(Boolean);
+    if (!keys.length) { el.textContent = 'Los respaldos solo se usan si son la misma variante.'; el.className = 'hint'; return; }
+    const sameKey = keys.every(function (k) { return k.key === keys[0].key; });
+    const sameItem = keys.every(function (k) { return k.id === keys[0].id; });
+    if (sameKey) { el.textContent = 'Mismo artículo y variante: el respaldo es seguro.'; el.className = 'hint hint--ok'; }
+    else if (sameItem) { el.textContent = 'Mismo artículo, distinta variante (color o talla): NO se usará como respaldo.'; el.className = 'hint hint--warn'; }
+    else { el.textContent = 'Son artículos distintos: cada enlace es un producto diferente.'; el.className = 'hint hint--warn'; }
+  }
+
+  async function ebayLookup(link) {
+    const r = await fetch('/api/ebay/lookup?url=' + encodeURIComponent(link));
+    const d = await r.json().catch(function () { return {}; });
+    return { ok: r.ok, d: d };
+  }
 
   /* ---------- galería de fotos (admin) ---------- */
   function galleryRender() {

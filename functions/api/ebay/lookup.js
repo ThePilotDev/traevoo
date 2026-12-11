@@ -74,6 +74,7 @@ function normalize(item, env) {
     currency: (item.price && item.price.currency) || 'USD',
     brand: item.brand || '',
     condition: item.condition || '',
+    shipping: Number(item.shippingOptions && item.shippingOptions[0] && item.shippingOptions[0].shippingCost && item.shippingOptions[0].shippingCost.value) || 0,
     url: item.itemWebUrl || '',
     env: env.EBAY_ENV || 'sandbox'
   };

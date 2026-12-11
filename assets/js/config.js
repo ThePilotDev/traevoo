@@ -43,6 +43,9 @@ ML.CONFIG = {
 
   margin: 0.10,
 
+  // Impuesto de compra en EE. UU. que se suma al costo real (7% Florida).
+  ebay: { taxRate: 0.07 },
+
   // ---- Entregas Traevoo (EUR) -----------------------------------------
   delivery: {
     express: {

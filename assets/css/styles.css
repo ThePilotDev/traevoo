@@ -1026,3 +1026,8 @@ ul, ol { margin: 0; }
 .hero-empty small { font-size: 11.5px; color: var(--muted); }
 .feature__media--empty { display: grid; place-items: center; background: var(--sand); min-height: 300px; }
 .empty--slim { padding: 36px 24px; }
+
+.sup-links { display: grid; gap: 6px; }
+.sup-links input { width: 100%; }
+.hint--ok { color: var(--ok); }
+.hint--warn { color: var(--danger); }

@@ -1042,7 +1042,14 @@
                   '<small class="hint" id="admImgStatus">La primera es la principal. Puedes reordenar, quitar o pegar otra URL.</small>' +
                 '</div>' +
               '</div>' +
-              '<label class="field field--full"><span>Proveedores (uno por línea)</span><textarea name="suppliers" rows="2" placeholder="Proveedor US-01&#10;https://…"></textarea></label>' +
+              '<div class="field field--full"><span>Enlaces de proveedor</span>' +
+                '<div class="sup-links">' +
+                  '<input name="sup1" placeholder="Proveedor 1 · link del artículo">' +
+                  '<input name="sup2" placeholder="Respaldo 2 · mismo artículo y variante">' +
+                  '<input name="sup3" placeholder="Respaldo 3 · mismo artículo y variante">' +
+                '</div>' +
+                '<small class="hint" id="supStatus">Los respaldos solo se usan si son la misma variante.</small>' +
+              '</div>' +
               '<label class="field field--full"><span>Especificaciones (una por línea)</span><textarea name="specs" rows="3" placeholder="Batería 30 h&#10;Bluetooth 5.3"></textarea></label>' +
             '</div>' +
             '<div class="ship-checks"><span class="eyebrow">Entregas disponibles</span>' +
