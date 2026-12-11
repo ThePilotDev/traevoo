@@ -737,8 +737,11 @@
           set('title', d.title || '');
           set('brand', d.brand || 'eBay');
           set('img', d.image || '');
-          set('cost', landed);
+          set('origin', base);
+          set('shipCost', shipping);
+          set('weight', 1);
           set('margin', 10);
+          recalcCost();
           const cost = form.querySelector('[name=cost]');
           if (cost) cost.dispatchEvent(new Event('input', { bubbles: true }));
           supAnalysis();
@@ -817,6 +820,9 @@
       set('img', prod.img || '');
       set('specs', (prod.specs || []).join('\n'));
       set('details', Object.keys(prod.details || {}).map(function (k) { return k + ': ' + prod.details[k]; }).join('\n'));
+      set('origin', prod.origin || '');
+      set('weight', prod.weight || 1);
+      if (prod.dims) { set('dimL', prod.dims.l || ''); set('dimW', prod.dims.w || ''); set('dimH', prod.dims.h || ''); }
       ML._source = prod.source || {};
       const ver = form.querySelector('[name=verified]');
       if (ver) ver.checked = !!(prod.source && prod.source.verified);
@@ -872,6 +878,7 @@
   document.addEventListener('input', function (e) {
     const t = e.target;
     if (t && /^sup[123]$/.test(t.name || '')) supAnalysis();
+    if (t && ['origin', 'shipCost', 'weight', 'dimL', 'dimW', 'dimH', 'margin'].indexOf(t.name) > -1) recalcCost();
     if (t && t.closest && t.closest('#admVariants')) {
       const card = t.closest('.variant');
       const i = Number(card.getAttribute('data-i'));
@@ -1286,6 +1293,10 @@
         tags: ['nuevo'],
         specs: specs.length ? specs : ['Producto importado', 'Revisado antes de enviar'],
         details: details,
+        weight: Number(fd.get('weight')) || null,
+        dims: { l: Number(fd.get('dimL')) || 0, w: Number(fd.get('dimW')) || 0, h: Number(fd.get('dimH')) || 0 },
+        marginPct: Number(fd.get('margin')) || 10,
+        breakdown: ML._costBreak || null,
         links: linkList,
         source: Object.assign({}, ML._source || {}, { verified: !!fd.get('verified') }),
         variants: variantsList,
@@ -1303,7 +1314,8 @@
         });
         if (btn) btn.disabled = false;
         if (!upd.ok) { ML.toast('No se pudo actualizar: ' + upd.error, 'err'); return; }
-        if (cost) await ML.SB.setCost(editing, cost, product.supplier.name, product.supplier.url);
+        if (cost) await ML.SB.setCost(editing, cost, product.supplier.name, product.supplier.url, product.breakdown);
+        await ML.SB.addHistory(editing, { cost_usd: cost || null, price_usd: price, margin: (product.marginPct || 0) / 100, rate_bs: ML.FX.applied, source: 'admin' });
         const listUpd = await ML.SB.products();
         if (listUpd && listUpd.length) S.setCatalog(listUpd);
         ML.toast('“' + brand + ' ' + title + '” actualizado', 'ok');
@@ -1319,6 +1331,8 @@
           ML.toast('No se pudo guardar: ' + res.error, 'err');
           return;
         }
+        await ML.SB.setCost(res.product.id, cost, product.supplier.name, product.supplier.url, product.breakdown);
+        await ML.SB.addHistory(res.product.id, { cost_usd: cost || null, price_usd: price, margin: (product.marginPct || 0) / 100, rate_bs: ML.FX.applied, source: 'admin' });
         const fresh = await ML.SB.products();
         if (fresh && fresh.length) S.setCatalog(fresh);
         ML.toast('“' + brand + ' ' + title + '” guardado en Supabase', 'ok');
@@ -1390,6 +1404,47 @@
     const r = await fetch('/api/ebay/lookup?url=' + encodeURIComponent(link));
     const d = await r.json().catch(function () { return {}; });
     return { ok: r.ok, d: d };
+  }
+
+  /* ---------- motor de costos (admin) ---------- */
+  function recalcCost() {
+    const form = document.querySelector('[data-form=admin]');
+    if (!form || !ML.COST) return;
+    const val = function (n) { const el = form.querySelector('[name=' + n + ']'); return el ? Number(el.value) || 0 : 0; };
+    const origin = val('origin');
+    if (!origin) return;
+    const out = ML.COST.compute({
+      price: origin,
+      shipping: val('shipCost'),
+      weightLb: val('weight'),
+      dims: { l: val('dimL'), w: val('dimW'), h: val('dimH') },
+      margin: val('margin') / 100
+    });
+    const cost = form.querySelector('[name=cost]');
+    if (cost) cost.value = out.cost;
+    const margin = form.querySelector('[name=margin]');
+    if (margin && !margin.value) margin.value = 10;
+    const priceEl = $('#admPrice');
+    if (priceEl) priceEl.textContent = ML.fmtUSD(out.sale);
+    const profitEl = $('#admProfit');
+    if (profitEl) profitEl.textContent = 'Beneficio ' + ML.fmtUSD(out.profit);
+    const box = $('#costBreak');
+    if (box) {
+      box.hidden = false;
+      box.innerHTML = [
+        ['Origen', out.price],
+        ['Envío USA', out.shipping],
+        ['Tax ' + Math.round(ML.COST.cfg.taxRate * 100) + '%', out.tax],
+        ['Protección', out.protection],
+        ['Flete ' + out.weightBillable + ' lb', out.freight],
+        ['Reservas', out.reserves],
+        ['Comisión', out.fees],
+        ['Costo real', out.cost]
+      ].map(function (row) {
+        return '<div><span>' + row[0] + '</span><strong>' + ML.fmtUSD(row[1]) + '</strong></div>';
+      }).join('');
+    }
+    ML._costBreak = out;
   }
 
   /* ---------- variantes (admin) ---------- */

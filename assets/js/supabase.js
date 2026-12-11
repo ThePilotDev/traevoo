@@ -334,6 +334,9 @@
           specs: Array.isArray(r.specs) ? r.specs : [],
           details: (r.details && typeof r.details === 'object') ? r.details : {},
           source: (r.source && typeof r.source === 'object') ? r.source : {},
+          weight: r.weight_lb !== null && r.weight_lb !== undefined ? Number(r.weight_lb) : null,
+          dims: (r.dims_in && typeof r.dims_in === 'object') ? r.dims_in : null,
+          marginPct: r.margin_pct !== null && r.margin_pct !== undefined ? Number(r.margin_pct) : null,
           delivery: r.deliveries || ['express', 'smart'],
           featured: !!r.featured, tags: r.tags || [],
           added: (r.created_at || '').slice(0, 10)
@@ -366,6 +369,9 @@
         specs: Array.isArray(p.specs) ? p.specs : [],
         details: (p.details && typeof p.details === 'object') ? p.details : {},
         source: (p.source && typeof p.source === 'object') ? p.source : {},
+        weight_lb: p.weight === undefined ? null : p.weight,
+        dims_in: p.dims || null,
+        margin_pct: p.marginPct === undefined ? null : p.marginPct,
         deliveries: Array.isArray(p.delivery) && p.delivery.length ? p.delivery : ['express', 'smart'],
         featured: false,
         tags: Array.isArray(p.tags) ? p.tags : ['nuevo'],
@@ -412,7 +418,7 @@
     async updateProduct(id, patch) {
       try {
         const body = {};
-        ['brand', 'title', 'subtitle', 'category', 'subcategory', 'condition', 'availability', 'image_url'].forEach(function (k) {
+        ['brand', 'title', 'subtitle', 'category', 'subcategory', 'condition', 'availability', 'image_url', 'weight_lb', 'dims_in', 'margin_pct'].forEach(function (k) {
           if (patch[k] !== undefined) body[k] = patch[k];
         });
         if (patch.price_usd !== undefined) body.price_usd = Number(patch.price_usd);
@@ -430,6 +436,17 @@
       } catch (e) { return { ok: false, error: e.message }; }
     },
 
+    async addHistory(productId, row) {
+      try {
+        await this.rest('price_history', {
+          method: 'POST',
+          body: Object.assign({ product_id: productId }, row),
+          headers: { Prefer: 'return=minimal' }
+        });
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
     async decrementStock(productId, variantId, qty) {
       try {
         return await this.rest('rpc/decrement_variant_stock', {
@@ -439,7 +456,7 @@
       } catch (e) { return null; }
     },
 
-    async setCost(productId, cost, supplier, url) {
+    async setCost(productId, cost, supplier, url, breakdown) {
       try {
         await this.rest('supplier_costs?product_id=eq.' + encodeURIComponent(productId), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
         await this.rest('supplier_costs', {
@@ -449,6 +466,7 @@
             supplier: supplier || 'Proveedor por definir',
             cost_usd: Number(cost) || 0,
             supplier_url: url || null,
+            breakdown: breakdown || {},
             updated_at: new Date().toISOString()
           },
           headers: { Prefer: 'return=minimal' }

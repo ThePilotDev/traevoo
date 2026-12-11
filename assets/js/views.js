@@ -1165,9 +1165,14 @@
               '</select></label>' +
               '<label class="field"><span>Condición</span><select name="cond"><option>Nuevo — sellado</option><option>Nuevo — caja abierta</option><option>Como nuevo — sin uso</option><option>Reacondicionado oficial</option><option>Usado — excelente estado</option><option>Usado — buen estado</option></select></label>' +
               '<label class="field"><span>Disponibilidad</span><select name="availability">' + Object.keys(AVAIL).map((k) => '<option value="' + k + '"' + (k === 'bajo-pedido' ? ' selected' : '') + '>' + AVAIL[k].label + '</option>').join('') + '</select></label>' +
+              '<label class="field"><span>Precio de origen (US$)</span><input name="origin" id="admOrigin" type="number" min="0" step="0.01" placeholder="139"></label>' +
+              '<label class="field"><span>Envío interno USA (US$)</span><input name="shipCost" id="admShip" type="number" min="0" step="0.01" value="0"></label>' +
+              '<label class="field"><span>Peso real (lb)</span><input name="weight" id="admWeight" type="number" min="0" step="0.1" value="1"></label>' +
+              '<label class="field"><span>Dimensiones (pulg)</span><div class="dims"><input name="dimL" id="admDimL" type="number" min="0" step="0.1" placeholder="L"><input name="dimW" id="admDimW" type="number" min="0" step="0.1" placeholder="A"><input name="dimH" id="admDimH" type="number" min="0" step="0.1" placeholder="H"></div></label>' +
               '<label class="field"><span>Costo de adquisición (US$)</span><input name="cost" id="admCost" type="number" min="1" step="0.01" required placeholder="100"></label>' +
               '<label class="field"><span>Margen (%)</span><input name="margin" id="admMargin" type="number" min="0" max="80" step="1" value="10"></label>' +
               '<label class="field field--full"><span>Precio de venta calculado</span><div class="calc-field"><strong id="admPrice">US$ 0</strong><small id="admProfit">—</small></div></label>' +
+              '<div class="field field--full"><div class="cost-break" id="costBreak" hidden></div></div>' +
               '<label class="field field--full"><span>Descripción corta</span><input name="sub" placeholder="Audífonos con cancelación de ruido"></label>' +
               '<input type="hidden" name="img" id="admImg" value="">' +
               '<input type="hidden" name="images" id="admImages" value="[]">' +
