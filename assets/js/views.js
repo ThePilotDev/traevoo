@@ -737,6 +737,28 @@
 
     if (tab === 'favs') {
       body = favs.length ? grid(favs) : '<div class="empty"><span class="empty__mark">' + ico('heart') + '</span><h2>Sin favoritos todavía</h2><p>Toca el corazón de una pieza para guardarla aquí.</p><a class="btn btn--primary" href="#/tienda">Explorar tienda</a></div>';
+    } else if (tab === 'dirs') {
+      const list = ML.addresses || [];
+      const cards = list.map(function (a) {
+        const br = (ML._branches || []).filter(function (b) { return b.id === a.branch_id; })[0];
+        return '<article class="addr-card' + (a.is_default ? ' is-default' : '') + '">' +
+          '<div class="addr-card__top"><strong>' + esc(a.label) + '</strong>' + (a.is_default ? '<span class="addr-badge">Predeterminada</span>' : '') + '</div>' +
+          '<p class="addr-card__place">' + esc(br ? br.name : 'Oficina por confirmar') + '</p>' +
+          '<p class="addr-card__meta">' + esc(a.state) + ' · ' + esc(a.city) + '</p>' +
+          (a.address_line ? '<p class="addr-card__meta">' + esc(a.address_line) + '</p>' : '') +
+          (a.phone ? '<p class="addr-card__meta">' + esc(a.phone) + '</p>' : '') +
+          '<div class="addr-card__actions">' +
+            (a.is_default ? '' : '<button class="link-more" type="button" data-action="addr-default" data-id="' + a.id + '">Usar esta</button>') +
+            '<button class="link-more" type="button" data-action="addr-edit" data-id="' + a.id + '">Editar</button>' +
+            '<button class="link-more" type="button" data-action="addr-delete" data-id="' + a.id + '">Eliminar</button>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+
+      body = '<div class="addr-head"><div><h2 class="panel__title">' + ico('box') + ' Mis direcciones</h2><p class="hint">La predeterminada se usa al pagar.</p></div>' +
+          '<button class="btn btn--primary btn--sm" type="button" data-action="addr-new">Agregar dirección</button></div>' +
+        (list.length ? '<div class="addr-grid">' + cards + '</div>'
+          : '<div class="empty"><span class="empty__mark">' + ico('box') + '</span><h2>Sin direcciones todavía</h2><p>Agrega la oficina de Zoom donde quieres retirar.</p><button class="btn btn--primary" type="button" data-action="addr-new">Agregar dirección</button></div>');
     } else if (tab === 'datos') {
       const prof = ML.profile || {};
       const branch = (ML._branches || []).filter(function (b) { return b.id === prof.branch_id; })[0];
@@ -757,7 +779,19 @@
           '<label class="field field--full"><span>Dirección</span><input name="address" value="' + esc(S.state.profile.address) + '" placeholder="Av. Principal, edificio, piso, apto."></label>' +
         '</div>' +
         '<div class="form-actions"><button class="btn btn--primary" type="submit">Guardar cambios</button><button class="btn btn--line" type="button" data-action="logout">Cerrar sesión</button></div>' +
-      '</form>';
+      '</form>' +
+      '<form class="panel panel--form" data-form="prefs" style="margin-top:16px">' +
+        '<h2 class="panel__title">' + ico('mail') + ' Notificaciones</h2>' +
+        '<label class="check-line"><input type="checkbox" name="notify_email"' + (prof.notify_email === false ? '' : ' checked') + '> Avisos de pedidos por correo</label>' +
+        '<label class="check-line"><input type="checkbox" name="notify_whatsapp"' + (prof.notify_whatsapp ? ' checked' : '') + '> Avisos por WhatsApp</label>' +
+        '<label class="check-line"><input type="checkbox" name="notify_news"' + (prof.notify_news ? ' checked' : '') + '> Novedades y ofertas</label>' +
+        '<div class="form-actions"><button class="btn btn--primary" type="submit">Guardar preferencias</button></div>' +
+      '</form>' +
+      '<div class="panel panel--danger" style="margin-top:16px">' +
+        '<h2 class="panel__title">' + ico('lock') + ' Tus datos</h2>' +
+        '<p class="hint">Descarga una copia de tu información o elimina tu cuenta cuando quieras.</p>' +
+        '<div class="form-actions"><button class="btn btn--line" type="button" data-action="export-data">Descargar mis datos</button><button class="btn btn--danger" type="button" data-action="delete-account">Eliminar mi cuenta</button></div>' +
+      '</div>';
     } else {
       body = orders.length ? '<div class="orders">' + orders.map((o) => {
         const st = ML.STATUSES.find((s) => s.key === o.status) || ML.STATUSES[0];
@@ -784,6 +818,7 @@
         '<nav class="tabs">' +
           '<a class="tab' + (tab === 'pedidos' ? ' is-on' : '') + '" href="#/cuenta?tab=pedidos">Pedidos <span>' + orders.length + '</span></a>' +
           '<a class="tab' + (tab === 'favs' ? ' is-on' : '') + '" href="#/cuenta?tab=favs">Favoritos <span>' + favs.length + '</span></a>' +
+          '<a class="tab' + (tab === 'dirs' ? ' is-on' : '') + '" href="#/cuenta?tab=dirs">Direcciones <span>' + ((ML.addresses || []).length) + '</span></a>' +
           '<a class="tab' + (tab === 'datos' ? ' is-on' : '') + '" href="#/cuenta?tab=datos">Datos</a>' +
         '</nav>' +
         body +

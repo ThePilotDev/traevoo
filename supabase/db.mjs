@@ -70,6 +70,12 @@ async function runZoom() {
   console.log('directorio actualizado a solo Zoom');
 }
 
+async function runAccount() {
+  const sql = await readFile(join(__dirname, 'account.sql'), 'utf8');
+  await client.query(sql);
+  console.log('direcciones, preferencias y datos de cuenta aplicados');
+}
+
 async function runBranches() {
   const sql = await readFile(join(__dirname, 'branches.sql'), 'utf8');
   await client.query(sql);
@@ -120,6 +126,7 @@ async function main() {
     else if (cmd === 'ops') await runOps();
     else if (cmd === 'auth') await runAuth();
     else if (cmd === 'branches') await runBranches();
+    else if (cmd === 'account') await runAccount();
     else if (cmd === 'zoom') await runZoom();
     else if (cmd === 'seed') await runSeed();
     else if (cmd === 'reset') {

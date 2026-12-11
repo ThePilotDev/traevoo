@@ -140,6 +140,7 @@
     if (!ML.SB || !ML.SB.enabled || !ML.SB.session) { S.state.roles = []; ML.profile = null; return; }
     try { S.state.roles = await ML.SB.roles(); } catch (e) { S.state.roles = []; }
     try { ML.profile = await ML.SB.profile(); } catch (e) { ML.profile = null; }
+    try { ML.addresses = await ML.SB.addresses(); } catch (e) { ML.addresses = []; }
   }
 
   function collectMeta(fd) {
@@ -506,6 +507,63 @@
       if (t) t.textContent = tab === 'register' ? 'Crea tu cuenta' : 'Bienvenido de vuelta';
       return;
     }
+    if (a === 'addr-new') { e.preventDefault(); openAddressForm(); return; }
+    if (a === 'addr-edit') { e.preventDefault(); openAddressForm(el.getAttribute('data-id')); return; }
+    if (a === 'addr-default') {
+      e.preventDefault();
+      ML.SB.setDefaultAddress(el.getAttribute('data-id')).then(function (r) {
+        if (!r.ok) { ML.toast('No se pudo cambiar', 'err'); return; }
+        reloadAddresses().then(function () { render(); ML.toast('Dirección predeterminada actualizada', 'ok'); });
+      });
+      return;
+    }
+    if (a === 'addr-delete') {
+      e.preventDefault();
+      const id = el.getAttribute('data-id');
+      ML.openModal('<div class="auth-modal auth-modal--center"><h2 class="auth-modal__title">¿Eliminar dirección?</h2><p class="auth-copy">Se quitará de tu cuenta. Si era la predeterminada, otra toma el puesto.</p><div class="form-actions"><button class="btn btn--line" data-action="close-modal">Cancelar</button><button class="btn btn--danger" data-action="addr-delete-yes" data-id="' + id + '">Eliminar</button></div></div>', { label: 'Eliminar dirección', cls: 'modal--auth' });
+      return;
+    }
+    if (a === 'addr-delete-yes') {
+      e.preventDefault();
+      const id = el.getAttribute('data-id');
+      ML.SB.deleteAddress(id).then(function (r) {
+        ML.closeModal();
+        if (!r.ok) { ML.toast('No se pudo eliminar', 'err'); return; }
+        reloadAddresses().then(function () { render(); ML.toast('Dirección eliminada', 'ok'); });
+      });
+      return;
+    }
+    if (a === 'export-data') {
+      e.preventDefault();
+      ML.SB.exportData().then(function (data) {
+        if (!data) { ML.toast('No se pudo exportar', 'err'); return; }
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = 'traevoo-mis-datos.json'; link.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        ML.toast('Descargamos una copia de tus datos', 'ok');
+      });
+      return;
+    }
+    if (a === 'delete-account') {
+      e.preventDefault();
+      ML.openModal('<div class="auth-modal auth-modal--center"><h2 class="auth-modal__title">¿Eliminar tu cuenta?</h2><p class="auth-copy">Se borran tu perfil, direcciones y favoritos. Los pedidos quedan registrados por obligación contable. Esta acción no se puede deshacer.</p><div class="form-actions"><button class="btn btn--line" data-action="close-modal">Cancelar</button><button class="btn btn--danger" data-action="delete-account-yes">Sí, eliminar</button></div></div>', { label: 'Eliminar cuenta', cls: 'modal--auth' });
+      return;
+    }
+    if (a === 'delete-account-yes') {
+      e.preventDefault();
+      el.disabled = true;
+      ML.SB.deleteAccount().then(function (r) {
+        if (!r.ok) { el.disabled = false; ML.toast(r.error || 'No se pudo eliminar', 'err'); return; }
+        ML.closeModal();
+        S.logout(); updateChrome();
+        ML.toast('Tu cuenta fue eliminada', 'ok');
+        location.hash = '#/';
+        render();
+      });
+      return;
+    }
     if (a === 'ebay-import') {
       e.preventDefault();
       const input = $('#ebayUrl');
@@ -744,6 +802,48 @@
       }
       return;
     }
+    if (kind === 'address') {
+      e.preventDefault();
+      const id = form.getAttribute('data-id') || '';
+      const data = {
+        label: String(fd.get('label') || '').trim() || 'Casa',
+        carrier: 'zoom',
+        state: String(fd.get('state') || ''),
+        city: String(fd.get('city') || ''),
+        branch_id: String(fd.get('branch_id') || '') || null,
+        address_line: String(fd.get('address_line') || '').trim(),
+        phone: String(fd.get('phone') || '').trim()
+      };
+      if (!data.state || !data.city) { ML.toast('Falta estado o ciudad', 'err'); return; }
+      const wantDefault = !!fd.get('is_default');
+      const btn = form.querySelector('button[type=submit]');
+      if (btn) btn.disabled = true;
+      const finish = async function (res) {
+        if (!res.ok) { if (btn) btn.disabled = false; ML.toast(res.error || 'No se pudo guardar', 'err'); return; }
+        const targetId = id || (res.address && res.address.id);
+        if (wantDefault && targetId) await ML.SB.setDefaultAddress(targetId);
+        await reloadAddresses();
+        ML.closeModal();
+        render();
+        ML.toast(id ? 'Dirección actualizada' : 'Dirección agregada', 'ok');
+      };
+      (id ? ML.SB.updateAddress(id, data) : ML.SB.addAddress(data)).then(finish);
+      return;
+    }
+    if (kind === 'prefs') {
+      e.preventDefault();
+      const patch = {
+        notify_email: !!fd.get('notify_email'),
+        notify_whatsapp: !!fd.get('notify_whatsapp'),
+        notify_news: !!fd.get('notify_news')
+      };
+      ML.SB.updateProfile(patch).then(function (r) {
+        if (!r.ok) { ML.toast('No se pudo guardar', 'err'); return; }
+        ML.profile = Object.assign(ML.profile || {}, patch);
+        ML.toast('Preferencias guardadas', 'ok');
+      });
+      return;
+    }
     if (kind === 'complete') {
       e.preventDefault();
       const cedula = String(fd.get('cedula') || '').trim().toUpperCase();
@@ -897,6 +997,78 @@
       if (root && root.children.length) ML.closeModal();
     }
   });
+
+  /* ---------- direcciones ---------- */
+  async function reloadAddresses() {
+    if (!(ML.SB && ML.SB.enabled && ML.SB.session)) { ML.addresses = []; return; }
+    ML.addresses = await ML.SB.addresses();
+  }
+
+  function openAddressForm(id) {
+    const list = ML.addresses || [];
+    const current = id ? list.filter(function (a) { return a.id === id; })[0] : null;
+    const a = current || {};
+    const opt = function (list2, sel) {
+      return list2.map(function (v) { return '<option value="' + v[0] + '"' + (v[0] === sel ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('');
+    };
+    ML.openModal(
+      '<div class="auth-modal">' +
+        '<button class="modal__x" data-action="close-modal" aria-label="Cerrar">' + ML.icon('x') + '</button>' +
+        '<h2 class="auth-modal__title">' + (current ? 'Editar dirección' : 'Nueva dirección') + '</h2>' +
+        '<p class="auth-modal__sub">Elige la oficina de Zoom donde retiras tu pedido.</p>' +
+        '<form data-form="address" data-id="' + (current ? current.id : '') + '">' +
+          '<div class="field-grid">' +
+            '<label class="field field--full"><span>Nombre de la dirección</span><input name="label" required value="' + ML.esc(a.label || '') + '" placeholder="Casa, trabajo, la de mi mamá"></label>' +
+            '<label class="field"><span>Estado</span><select name="state">' + opt(STATES.map(function (s) { return [s, s]; }), a.state || 'Distrito Capital') + '</select></label>' +
+            '<label class="field"><span>Ciudad</span><select name="city"></select></label>' +
+            '<label class="field field--full"><span>Oficina Zoom</span><select name="branch_id"></select></label>' +
+            '<label class="field field--full"><span>Dirección o referencia</span><input name="address_line" value="' + ML.esc(a.address_line || '') + '" placeholder="Av. Principal, edificio, piso"></label>' +
+            '<label class="field field--full"><span>Teléfono de contacto</span><input name="phone" value="' + ML.esc(a.phone || '') + '" placeholder="0414 123 4567"></label>' +
+          '</div>' +
+          '<label class="check"><input type="checkbox" name="is_default"' + (a.is_default ? ' checked' : '') + '><span>Usar como dirección predeterminada</span></label>' +
+          '<button class="btn btn--primary btn--block" type="submit">' + (current ? 'Guardar cambios' : 'Agregar dirección') + '</button>' +
+        '</form>' +
+      '</div>',
+      { label: 'Dirección', cls: 'modal--auth', onMount: function (root) { mountAddressPicker(root, a); } }
+    );
+  }
+
+  async function mountAddressPicker(root, current) {
+    const form = $('[data-form=address]', root);
+    if (!form) return;
+    const state = form.querySelector('[name=state]');
+    const city = form.querySelector('[name=city]');
+    const branch = form.querySelector('[name=branch_id]');
+
+    let all = ML._branches;
+    if (!all) { all = (ML.SB && ML.SB.enabled) ? await ML.SB.branches() : []; ML._branches = all; }
+
+    function citiesFor(st) {
+      const out = [];
+      all.forEach(function (b) { if (b.carrier === 'zoom' && b.state === st && out.indexOf(b.city) === -1) out.push(b.city); });
+      return out;
+    }
+    function fillBranches() {
+      const list = all.filter(function (b) { return b.carrier === 'zoom' && b.state === state.value && b.city === city.value; });
+      const keep = current && current.branch_id;
+      branch.innerHTML = (list.length ? list.map(function (b) {
+        return '<option value="' + b.id + '"' + (b.id === keep ? ' selected' : '') + '>' + b.name + (b.address ? ' — ' + b.address : '') + '</option>';
+      }).join('') : '<option value="">Por confirmar al despachar</option>');
+    }
+    function fillCities() {
+      let cities = citiesFor(state.value);
+      if (!cities.length) {
+        const alt = all.filter(function (b) { return b.carrier === 'zoom'; }).map(function (b) { return b.state; });
+        if (alt.indexOf('Distrito Capital') > -1) { state.value = 'Distrito Capital'; cities = citiesFor('Distrito Capital'); }
+      }
+      const keepCity = current && current.city;
+      city.innerHTML = cities.map(function (c) { return '<option' + (c === keepCity ? ' selected' : '') + '>' + c + '</option>'; }).join('') || '<option value="">Por confirmar</option>';
+      fillBranches();
+    }
+    state.addEventListener('change', function () { current = null; fillCities(); });
+    city.addEventListener('change', fillBranches);
+    fillCities();
+  }
 
   /* ---------- completar perfil (Google o cuentas antiguas) ---------- */
   function openCompleteProfile(p) {

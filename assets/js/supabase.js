@@ -258,6 +258,60 @@
       } catch (e) { return { ok: false, error: e.message, status: e.status }; }
     },
 
+    /* ---------- direcciones ---------- */
+    async addresses() {
+      if (!this.session) return [];
+      try {
+        const rows = await this.rest('addresses?select=*&order=is_default.desc,created_at.asc');
+        return rows || [];
+      } catch (e) { return []; }
+    },
+    async addAddress(data) {
+      if (!this.session) return { ok: false, error: 'Sesión no válida' };
+      try {
+        const rows = await this.rest('addresses', {
+          method: 'POST',
+          body: Object.assign({}, data, { user_id: this.session.user.id }),
+          headers: { Prefer: 'return=representation' }
+        });
+        return { ok: true, address: rows && rows[0] };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+    async updateAddress(id, patch) {
+      try {
+        await this.rest('addresses?id=eq.' + encodeURIComponent(id), {
+          method: 'PATCH', body: Object.assign({}, patch, { updated_at: new Date().toISOString() }),
+          headers: { Prefer: 'return=minimal' }
+        });
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+    async deleteAddress(id) {
+      try {
+        await this.rest('addresses?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+    async setDefaultAddress(id) {
+      try {
+        await this.rest('rpc/set_default_address', { method: 'POST', body: { p_id: id } });
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    /* ---------- datos personales ---------- */
+    async exportData() {
+      try { return await this.rest('rpc/export_my_data', { method: 'POST', body: {} }); }
+      catch (e) { return null; }
+    },
+    async deleteAccount() {
+      try {
+        await this.rest('rpc/delete_my_account', { method: 'POST', body: {} });
+        this._setSession(null);
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
     async branches() {
       try {
         const rows = await this.rest('branches?select=id,carrier,state,city,name,address,phone&active=eq.true&order=state.asc,city.asc,name.asc');
