@@ -383,8 +383,10 @@
             '<div class="pdp__status"><span class="dot-tone dot-tone--' + a.tone + '"></span>' + a.label + '<i>·</i>' + esc(p.cond) + '</div>' +
             (variants.length
               ? '<div class="pdp__variants">' + variants.map((v) => {
-                  const off = v.active === false;
-                  return '<button type="button" class="variant-chip' + (v.id === selId ? ' is-on' : '') + (off ? ' is-off' : '') + '" data-action="pdp-variant" data-id="' + p.id + '" data-variant="' + v.id + '"' + (off ? ' disabled' : '') + '>' + esc(v.label) + (off ? ' · agotado' : '') + '</button>';
+                  const stock = (v.stock === undefined || v.stock === null || v.stock === '') ? null : Number(v.stock);
+                  const off = v.active === false || (stock !== null && stock <= 0);
+                  const extra = off ? ' · agotado' : (stock !== null && stock <= 3 ? ' · quedan ' + stock : '');
+                  return '<button type="button" class="variant-chip' + (v.id === selId ? ' is-on' : '') + (off ? ' is-off' : '') + '" data-action="pdp-variant" data-id="' + p.id + '" data-variant="' + v.id + '"' + (off ? ' disabled' : '') + '>' + esc(v.label) + extra + '</button>';
                 }).join('') + '</div>'
               : '') +
 

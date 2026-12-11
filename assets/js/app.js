@@ -483,7 +483,9 @@
       const elq = $('#pdpQty');
       if (elq) {
         const p = S.byId(el.getAttribute('data-id'));
-        const max = p ? S.maxQty(p) : 5;
+        let selVariant = (ML._sel && ML._sel[el.getAttribute('data-id')]) || '';
+        if (!selVariant && p) { const av = S.availableVariants(p); selVariant = av[0] ? av[0].id : ''; }
+        const max = p ? S.maxQty(p, selVariant) : 5;
         elq.textContent = String(Math.max(1, Math.min(max, (parseInt(elq.textContent, 10) || 1) + Number(el.getAttribute('data-delta')))));
       }
       return;
@@ -818,7 +820,7 @@
       const i = Number(card.getAttribute('data-i'));
       const field = t.getAttribute('data-field');
       if (ML._variants && ML._variants[i] && field) {
-        ML._variants[i][field] = field === 'active' ? t.value !== '0' : t.value;
+        ML._variants[i][field] = field === 'stock' ? (t.value === '' ? null : Number(t.value)) : t.value;
         const hidden = $('#admVariantsJson');
         if (hidden) hidden.value = JSON.stringify(ML._variants);
         const st = card.querySelector('[data-status]');
@@ -1109,6 +1111,15 @@
       const order = S.createOrder(customer, String(fd.get('pay') || 'pagomovil'));
       if (ML.SB && ML.SB.enabled) {
         try { await ML.SB.createOrder(order); } catch (err) { console.warn('pedido local, fallo remoto:', err.message); }
+        const conVariante = (order.items || []).filter((it) => it.variantId);
+        for (const it of conVariante) {
+          try { await ML.SB.decrementStock(it.id, it.variantId, it.qty); } catch (err) {}
+        }
+        if (conVariante.length) {
+          setTimeout(async function () {
+            try { const fresh = await ML.SB.products(); if (fresh && fresh.length) S.setCatalog(fresh); } catch (err) {}
+          }, 1200);
+        }
       }
       location.hash = '#/pedido/' + order.ref;
       ML.toast('Pedido creado · ' + order.ref, 'ok');
@@ -1165,7 +1176,9 @@
       const slug = slugBase.slice(0, 48) + '-' + Date.now().toString(36).slice(-4);
       const suppliers = String(fd.get('suppliers') || '').split('\n').map((s) => s.trim()).filter(Boolean);
       const variantsList = (ML._variants || []).filter(function (v) { return v.label || v.link; }).map(function (v) {
-        return { id: v.id, label: v.label, condition: v.condition, link: v.link, backup1: v.backup1, backup2: v.backup2, cost: Number(v.cost) || 0, price: Number(v.price) || 0, image: v.image, active: v.active !== false };
+        const hasStock = v.stock !== undefined && v.stock !== null && v.stock !== '';
+        const stock = hasStock ? Math.max(0, Number(v.stock) || 0) : null;
+        return { id: v.id, label: v.label, condition: v.condition, link: v.link, backup1: v.backup1, backup2: v.backup2, cost: Number(v.cost) || 0, price: Number(v.price) || 0, image: v.image, stock: stock, active: hasStock ? stock > 0 : v.active !== false };
       });
       const linkList = ['sup1', 'sup2', 'sup3'].map(function (n, i) {
         const url = String(fd.get(n) || '').trim();
@@ -1321,7 +1334,7 @@
           '</select></label>' +
           '<label><span>Costo US$</span><input data-field="cost" type="number" min="0" step="0.01" value="' + (Number(v.cost) || '') + '"></label>' +
           '<label><span>Precio US$</span><input data-field="price" type="number" min="0" step="0.01" value="' + (Number(v.price) || '') + '"></label>' +
-          '<label><span>Stock</span><select data-field="active"><option value="1"' + (v.active === false ? '' : ' selected') + '>Disponible</option><option value="0"' + (v.active === false ? ' selected' : '') + '>Agotada</option></select></label>' +
+          '<label><span>Stock</span><input data-field="stock" type="number" min="0" step="1" value="' + (v.stock === undefined || v.stock === null ? '' : v.stock) + '" placeholder="∞"></label>' +
         '</div>' +
         '<input data-field="link" value="' + ML.esc(v.link || '') + '" placeholder="Link del artículo con su variante">' +
         '<div class="variant__backups">' +
@@ -1351,6 +1364,7 @@
         cost: Number(v.cost) || 0,
         price: Number(v.price) || 0,
         image: v.image || '',
+        stock: (v.stock === undefined || v.stock === null || v.stock === '') ? null : Number(v.stock),
         active: v.active !== false
       };
     });

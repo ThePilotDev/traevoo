@@ -423,6 +423,15 @@
       } catch (e) { return { ok: false, error: e.message }; }
     },
 
+    async decrementStock(productId, variantId, qty) {
+      try {
+        return await this.rest('rpc/decrement_variant_stock', {
+          method: 'POST',
+          body: { p_product_id: productId, p_variant_id: variantId, p_qty: qty }
+        });
+      } catch (e) { return null; }
+    },
+
     async setCost(productId, cost, supplier, url) {
       try {
         await this.rest('supplier_costs?product_id=eq.' + encodeURIComponent(productId), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });

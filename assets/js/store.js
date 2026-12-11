@@ -65,15 +65,34 @@
     },
     byId(id) { return this.all().find((p) => p.id === id) || null; },
     bySlug(slug) { return this.all().find((p) => p.slug === slug) || null; },
-    maxQty(p) {
+    maxQty(p, variantId) {
       const a = ML.AVAIL[p.availability] || ML.AVAIL['bajo-pedido'];
-      return a.max;
+      let max = a.max;
+      if (variantId) {
+        const v = this.variantOf(p, variantId);
+        if (v && v.stock !== undefined && v.stock !== null && v.stock !== '') {
+          max = Math.min(max, Math.max(0, Number(v.stock) || 0));
+        }
+      }
+      return max;
     },
     isAvailable(p) { return this.maxQty(p) > 0; },
+    variantStock(p, variantId) {
+      const v = this.variantOf(p, variantId);
+      if (!v) return null;
+      if (v.stock === undefined || v.stock === null || v.stock === '') return null;
+      return Math.max(0, Number(v.stock) || 0);
+    },
 
     /* ---------- carrito ---------- */
     variantsOf(p) { return (p.variants || []).filter((v) => v && v.label); },
-    availableVariants(p) { return this.variantsOf(p).filter((v) => v.active !== false); },
+    availableVariants(p) {
+      return this.variantsOf(p).filter((v) => {
+        if (v.active === false) return false;
+        if (v.stock === undefined || v.stock === null || v.stock === '') return true;
+        return Number(v.stock) > 0;
+      });
+    },
     /** Precio que se muestra: la variante disponible más barata. */
     fromPrice(p) {
       const list = this.availableVariants(p);
@@ -102,7 +121,8 @@
     add(id, qty, variantId) {
       const p = this.byId(id);
       if (!p || !this.isAvailable(p)) return false;
-      const max = this.maxQty(p);
+      const max = this.maxQty(p, variantId);
+      if (max < 1) return false;
       const key = this.lineKey(id, variantId);
       const line = this.state.cart.find((l) => this.lineKey(l.id, l.variantId) === key);
       if (line) line.qty = Math.min(max, line.qty + (qty || 1));
