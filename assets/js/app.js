@@ -80,6 +80,12 @@
     if (badge) { badge.textContent = count; badge.hidden = count === 0; }
     const dot = $('#accountDot');
     if (dot) dot.hidden = !S.state.user;
+    const accBtn = $('[data-action="open-auth"]');
+    if (accBtn) {
+      const who = S.state.user ? (S.state.user.name || S.state.user.email) : '';
+      accBtn.setAttribute('title', who ? 'Cuenta: ' + who : 'Entrar o crear cuenta');
+      accBtn.setAttribute('aria-label', who ? 'Cuenta de ' + who : 'Entrar o crear cuenta');
+    }
 
     const p = path || parse().path;
     const isShop = p === '/tienda' || p === '/p' || p.indexOf('/p/') === 0 || p.indexOf('/c/') === 0;
@@ -510,6 +516,7 @@
       return;
     }
     if (a === 'logout') {
+      ML.closeModal();
       S.logout(); updateChrome();
       if (ML.SB && ML.SB.enabled) { ML.SB.signOut().catch(function () {}); ML.remoteOrders = []; }
       if (parse().path === '/cuenta') render();
@@ -850,7 +857,7 @@
         '<button class="modal__x" data-action="close-modal" aria-label="Cerrar">' + ML.icon('x') + '</button>' +
         '<div class="auth-modal__brand"><span class="logo__mark-sm">' + brandMark() + '</span><span>traevoo</span></div>' +
         '<h2 class="auth-modal__title">Completa tu perfil</h2>' +
-        '<p class="auth-modal__sub">Nos faltan estos datos para poder despachar tu pedido.</p>' +
+        '<p class="auth-modal__sub">Sesión: <strong>' + ML.esc((ML.SB.user() || {}).email || '') + '</strong>. Nos faltan estos datos para despachar tu pedido.</p>' +
         '<form data-form="complete">' +
           '<div class="field-grid">' +
             '<label class="field"><span>Cédula</span><input name="cedula" required value="' + ML.esc(prof.cedula || '') + '" placeholder="V-12345678"></label>' +
@@ -866,6 +873,7 @@
           '<button class="btn btn--primary btn--block" type="submit">Guardar y continuar</button>' +
         '</form>' +
         '<p class="auth-demo">' + ML.icon('lock') + ' Puedes cambiar estos datos después en Mi cuenta.</p>' +
+        '<button class="link-more" type="button" data-action="logout" style="margin-top:12px">No soy yo · cerrar sesión</button>' +
       '</div>',
       { label: 'Completa tu perfil', cls: 'modal--auth', onMount: mountCompleteProfile }
     );
@@ -918,7 +926,8 @@
   function maybeCompleteProfile() {
     if (ML._completeAsked) return;
     if (!(ML.SB && ML.SB.enabled && ML.SB.session)) return;
-    const p = ML.profile || {};
+    if (!ML.profile) return; // sin perfil cargado no se pide nada
+    const p = ML.profile;
     if (p.cedula && p.carrier) return;
     ML._completeAsked = true;
     openCompleteProfile(p);
