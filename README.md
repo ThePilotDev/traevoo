@@ -321,6 +321,7 @@ node supabase/restore.mjs --file=…               # restaura en producción (tr
   - La tarea local es la que corre hoy: `schtasks /Query /TN "Traevoo Backup"`. Guarda en `backups/` y rota a 30 archivos.
   - GitHub Actions **no arranca jobs en esta cuenta** (hasta un `echo` da `startup_failure`), así que ese workflow queda listo pero inactivo hasta habilitar Actions/billing o hacer el repo público.
 - Última prueba local: 19 productos y 19 costos restaurados, conteos idénticos.
+- **Proveedores**: `npm run sync` actualiza precio y disponibilidad de los productos con link (tarea programada «Traevoo Sync», 06:00).
 
 ### Storage
 

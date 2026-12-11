@@ -145,3 +145,15 @@ Sirve para tres cosas: reclamar al proveedor, responder al cliente con pruebas y
 - Credenciales de API.
 
 La tienda puede decir «producto importado» y «disponible bajo pedido». Eso es condición y disponibilidad, no abastecimiento.
+
+
+## Integración eBay (estado)
+
+- **Adaptador**: `functions/api/ebay/lookup.js` hace OAuth client_credentials y consulta el artículo. Cambia entre sandbox y producción con `EBAY_ENV`. El catálogo no depende de eBay: guarda `links[]` y `source` (provider, itemId, variationId, vendedor, cantidad, última revisión).
+- **Importación**: panel → pegar URL → trae título, marca, fotos, precio, envío, tax y vendedor, y guarda los identificadores de publicación y variante.
+- **Sincronización**: `npm run sync` (o la tarea programada **Traevoo Sync**, diaria 06:00) consulta precio y disponibilidad, recalcula costo con tax + envío, aplica margen, marca agotados, desactiva publicaciones eliminadas y productos no rentables. Reintentos con backoff y 1,1 s entre llamadas.
+- **Reputación**: se guarda feedback y score del vendedor para decidir respaldos.
+- **Verificación manual**: casilla «Verificado» por producto.
+- **Límites**: Browse API ~5.000 llamadas/día por app; el sync respeta pausa y reintentos.
+- **Licencias**: las fotos son del vendedor. Usar imágenes propias o con permiso, y no atribuir mal marca ni modelo.
+- **Acceso de producción**: el keyset PRD ya funciona. Para autorización del modelo de negocio, eBay la revisa desde developer.ebay.com (Application Growth Check).

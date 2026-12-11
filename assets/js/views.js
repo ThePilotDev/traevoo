@@ -1199,6 +1199,9 @@
               '<label class="field field--full"><span>Especificaciones (una por línea)</span><textarea name="specs" rows="3" placeholder="Batería 30 h&#10;Bluetooth 5.3"></textarea></label>' +
               '<label class="field field--full"><span>Ficha técnica (Clave: valor por línea)</span><textarea name="details" rows="4" placeholder="Batería: 89%&#10;Desbloqueo: Libre de fábrica&#10;IMEI: 35…&#10;Red: 5G"></textarea><small class="hint">En celulares: batería, desbloqueo, IMEI y red.</small></label>' +
             '</div>' +
+            '<div class="ship-checks"><span class="eyebrow">Control de proveedor</span>' +
+              '<label class="check-line"><input type="checkbox" name="verified"> Verificado manualmente (link y precio revisados)</label>' +
+            '</div>' +
             '<div class="ship-checks"><span class="eyebrow">Entregas disponibles</span>' +
               '<label class="check-line"><input type="checkbox" name="express" checked> Traevoo Express</label>' +
               '<label class="check-line"><input type="checkbox" name="smart" checked> Traevoo Smart</label>' +

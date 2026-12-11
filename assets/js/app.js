@@ -721,6 +721,16 @@
 
         if (form) {
           const set = function (name, value) { const f2 = form.querySelector('[name=' + name + ']'); if (f2) f2.value = value; };
+          const key = variantKey(link);
+          ML._source = {
+            provider: 'ebay',
+            itemId: key ? key.id : null,
+            variationId: key ? key.variation : null,
+            seller: d.seller || null,
+            quantity: d.quantity === undefined ? null : d.quantity,
+            checkedAt: new Date().toISOString(),
+            verified: false
+          };
           const sup1 = form.querySelector('[name=sup1]');
           if (sup1 && !String(sup1.value || '').trim()) sup1.value = link;
           gallerySet([d.image].concat(d.images || []));
@@ -740,7 +750,8 @@
             (shipping ? ' + envío ' + ML.fmtUSD(shipping) : '') +
             ' + tax ' + Math.round(rate * 100) + '% ' + ML.fmtUSD(tax) +
             ' = costo ' + ML.fmtUSD(landed) +
-            (usado ? ' · usado el ' + usado : '');
+            (usado ? ' · usado el ' + usado : '') +
+            (d.seller && d.seller.username ? ' · vendedor ' + d.seller.username + (d.seller.feedback ? ' (' + d.seller.feedback + '%)' : '') : '');
         }
         ML.toast('Producto importado de eBay', 'ok');
       })().catch(function () { if (msg) msg.textContent = 'No se pudo consultar eBay.'; })
@@ -806,6 +817,9 @@
       set('img', prod.img || '');
       set('specs', (prod.specs || []).join('\n'));
       set('details', Object.keys(prod.details || {}).map(function (k) { return k + ': ' + prod.details[k]; }).join('\n'));
+      ML._source = prod.source || {};
+      const ver = form.querySelector('[name=verified]');
+      if (ver) ver.checked = !!(prod.source && prod.source.verified);
       variantsSet(prod.variants || []);
       const savedLinks = prod.links || [];
       ['sup1', 'sup2', 'sup3'].forEach(function (n, i) { set(n, savedLinks[i] && savedLinks[i].url ? savedLinks[i].url : ''); });
@@ -1273,6 +1287,7 @@
         specs: specs.length ? specs : ['Producto importado', 'Revisado antes de enviar'],
         details: details,
         links: linkList,
+        source: Object.assign({}, ML._source || {}, { verified: !!fd.get('verified') }),
         variants: variantsList,
         supplier: { name: (linkList[0] && linkList[0].label) || 'Proveedor por definir', url: (linkList[0] && linkList[0].url) || '', links: suppliers }
       };
@@ -1283,7 +1298,8 @@
         const upd = await ML.SB.updateProduct(editing, {
           brand: brand, title: title, subtitle: product.sub, category: product.cat, subcategory: product.subcat || null,
           condition: product.cond, availability: product.availability,
-          price_usd: price, image_url: product.img, specs: product.specs, deliveries: product.delivery
+          price_usd: price, image_url: product.img, specs: product.specs, deliveries: product.delivery,
+          source: Object.assign({}, ML._source || {}, { verified: !!fd.get('verified') })
         });
         if (btn) btn.disabled = false;
         if (!upd.ok) { ML.toast('No se pudo actualizar: ' + upd.error, 'err'); return; }

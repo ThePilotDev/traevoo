@@ -75,6 +75,18 @@ function normalize(item, env) {
     brand: item.brand || '',
     condition: item.condition || '',
     shipping: Number(item.shippingOptions && item.shippingOptions[0] && item.shippingOptions[0].shippingCost && item.shippingOptions[0].shippingCost.value) || 0,
+    quantity: (item.quantityAvailable !== undefined && item.quantityAvailable !== null)
+      ? Number(item.quantityAvailable)
+      : (item.estimatedAvailabilities && item.estimatedAvailabilities[0] && item.estimatedAvailabilities[0].estimatedAvailableQuantity !== undefined
+        ? Number(item.estimatedAvailabilities[0].estimatedAvailableQuantity)
+        : null),
+    inStock: !(item.estimatedAvailabilities && item.estimatedAvailabilities[0] && item.estimatedAvailabilities[0].estimatedAvailabilityStatus === 'OUT_OF_STOCK'),
+    endedAt: item.itemEndDate || null,
+    seller: {
+      username: (item.seller && item.seller.username) || '',
+      feedback: Number(item.seller && item.seller.feedbackPercentage) || null,
+      score: Number(item.seller && item.seller.feedbackScore) || null
+    },
     url: item.itemWebUrl || '',
     env: env.EBAY_ENV || 'sandbox'
   };

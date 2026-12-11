@@ -333,6 +333,7 @@
           variants: Array.isArray(r.variants) ? r.variants : [],
           specs: Array.isArray(r.specs) ? r.specs : [],
           details: (r.details && typeof r.details === 'object') ? r.details : {},
+          source: (r.source && typeof r.source === 'object') ? r.source : {},
           delivery: r.deliveries || ['express', 'smart'],
           featured: !!r.featured, tags: r.tags || [],
           added: (r.created_at || '').slice(0, 10)
@@ -364,6 +365,7 @@
         variants: Array.isArray(p.variants) ? p.variants : [],
         specs: Array.isArray(p.specs) ? p.specs : [],
         details: (p.details && typeof p.details === 'object') ? p.details : {},
+        source: (p.source && typeof p.source === 'object') ? p.source : {},
         deliveries: Array.isArray(p.delivery) && p.delivery.length ? p.delivery : ['express', 'smart'],
         featured: false,
         tags: Array.isArray(p.tags) ? p.tags : ['nuevo'],
@@ -420,6 +422,7 @@
         if (patch.variants) body.variants = patch.variants;
         if (patch.specs) body.specs = patch.specs;
         if (patch.details) body.details = patch.details;
+        if (patch.source) body.source = patch.source;
         if (patch.deliveries) body.deliveries = patch.deliveries;
         if (patch.active !== undefined) body.active = !!patch.active;
         await this.rest('products?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: body, headers: { Prefer: 'return=minimal' } });
