@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build producción
+      - name: Build produccion
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: node tools/build.mjs --env=production
 
@@ -43,5 +43,5 @@ jobs:
       - name: Aviso si faltan secretos
         if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' }}
         run: |
-          echo "::notice::Falta CLOUDFLARE_API_TOKEN. El build pasó, pero no se desplegó."
-          echo "Crea un token con permiso 'Cloudflare Pages: Edit' y guárdalo en Settings → Secrets → Actions."
+          echo "::notice::Falta CLOUDFLARE_API_TOKEN. El build paso, pero no se desplego."
+          echo "Crea un token con permiso Cloudflare Pages: Edit y guardalo en Settings > Secrets > Actions."
