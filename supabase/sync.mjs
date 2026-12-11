@@ -17,6 +17,37 @@ const MARGIN = Number(process.env.SYNC_MARGIN || 0.10);
 const TAX = Number(process.env.SYNC_TAX || 0.07);
 const MIN_PROFIT = Number(process.env.SYNC_MIN_PROFIT || 0.02);
 const DELAY_MS = Number(process.env.SYNC_DELAY_MS || 1100);
+const CFG = {
+  taxRate: TAX,
+  protectionRate: 0.01,
+  protectionFrom: 100,
+  freightPerLb: Number(process.env.SYNC_FREIGHT_LB || 12),
+  volumetricDivisor: 139,
+  minBillableLb: 0.5,
+  importRate: Number(process.env.SYNC_IMPORT_RATE || 0),
+  nationalization: Number(process.env.SYNC_NATIONALIZATION || 0),
+  reserveRate: 0.03,
+  paymentFee: 0.035,
+  minProfit: Number(process.env.SYNC_MIN_PROFIT_USD || 5)
+};
+
+function landed(price, shipping, weightLb, dims, margin) {
+  const vol = dims && dims.l && dims.w && dims.h ? (dims.l * dims.w * dims.h) / CFG.volumetricDivisor : 0;
+  const billable = Math.max(Number(weightLb) || 0, vol, CFG.minBillableLb);
+  const tax = price * CFG.taxRate;
+  const protection = price > CFG.protectionFrom ? price * CFG.protectionRate : 0;
+  const freight = billable * CFG.freightPerLb;
+  const base = price + shipping + tax + protection + freight;
+  const nat = base * CFG.importRate + CFG.nationalization;
+  const reserves = base * CFG.reserveRate;
+  const subtotal = base + nat + reserves;
+  const fees = subtotal * CFG.paymentFee;
+  const cost = subtotal + fees;
+  const m = (margin === null || margin === undefined) ? MARGIN : Number(margin) / 100;
+  const sale = Math.max(cost * (1 + m), cost + CFG.minProfit);
+  const r2 = (n) => Math.round(n * 100) / 100;
+  return { cost: r2(cost), sale: r2(sale), billable: r2(billable), freight: r2(freight), protection: r2(protection), tax: r2(tax), reserves: r2(reserves), fees: r2(fees) };
+}
 
 const REF = process.env.SUPABASE_PROJECT_REF || 'kvaltsoikkxmcgfrprfv';
 const HOST = process.env.SUPABASE_POOLER_HOST || 'aws-0-us-east-2.pooler.supabase.com';
@@ -109,7 +140,7 @@ const client = new pg.Client({
 async function main() {
   await client.connect();
   const rows = (await client.query(
-    "select id, title, brand, price_usd, links, source from public.products where active and jsonb_array_length(links) > 0 order by sort_order"
+    "select id, title, brand, price_usd, links, source, weight_lb, dims_in, margin_pct from public.products where active and jsonb_array_length(links) > 0 order by sort_order"
   )).rows;
 
   console.log(`${rows.length} productos con proveedor · margen ${Math.round(MARGIN * 100)}% · tax ${Math.round(TAX * 100)}%${DRY ? ' · DRY RUN' : ''}`);
@@ -138,8 +169,9 @@ async function main() {
     const item = res.item;
     const price = Number(item.price && item.price.value) || 0;
     const shipping = Number(item.shippingOptions && item.shippingOptions[0] && item.shippingOptions[0].shippingCost && item.shippingOptions[0].shippingCost.value) || 0;
-    const cost = Math.round((price + shipping + price * TAX) * 100) / 100;
-    const sale = Math.round(cost * (1 + MARGIN) * 100) / 100;
+    const calc = landed(price, shipping, row.weight_lb, row.dims_in, row.margin_pct);
+    const cost = calc.cost;
+    const sale = calc.sale;
     const est = item.estimatedAvailabilities && item.estimatedAvailabilities[0];
     const quantity = (item.quantityAvailable !== undefined && item.quantityAvailable !== null)
       ? Number(item.quantityAvailable)
@@ -152,11 +184,14 @@ async function main() {
     if (!DRY) {
       await client.query('update public.products set price_usd = $2, availability = $3, active = $4, source = source || $5::jsonb where id = $1', [
         row.id, sale, hayStock ? 'bajo-pedido' : 'agotado', profitable,
-        JSON.stringify({ checkedAt: new Date().toISOString(), quantity, seller: { username: seller.username || '', feedback: Number(seller.feedbackPercentage) || null, score: Number(seller.feedbackScore) || null }, lastPrice: price })
+        JSON.stringify({ checkedAt: new Date().toISOString(), quantity, seller: { username: seller.username || '', feedback: Number(seller.feedbackPercentage) || null, score: Number(seller.feedbackScore) || null }, lastPrice: price, breakdown: calc })
       ]);
       await client.query('delete from public.supplier_costs where product_id = $1', [row.id]);
-      await client.query('insert into public.supplier_costs (product_id, supplier, cost_usd, supplier_url) values ($1,$2,$3,$4)', [
-        row.id, seller.username || 'eBay', cost, link.url || null
+      await client.query('insert into public.supplier_costs (product_id, supplier, cost_usd, supplier_url, breakdown) values ($1,$2,$3,$4,$5)', [
+        row.id, seller.username || 'eBay', cost, link.url || null, JSON.stringify(calc)
+      ]);
+      await client.query('insert into public.price_history (product_id, cost_usd, price_usd, margin, source) values ($1,$2,$3,$4,$5)', [
+        row.id, cost, sale, (row.margin_pct || MARGIN * 100) / 100, 'sync'
       ]);
     }
     report.push({ id: row.id, status: (profitable ? 'ok' : 'no rentable → desactivado'), cost, sale, quantity });

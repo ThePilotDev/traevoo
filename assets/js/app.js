@@ -1197,6 +1197,7 @@
       const order = S.createOrder(customer, String(fd.get('pay') || 'pagomovil'));
       if (ML.SB && ML.SB.enabled) {
         try { await ML.SB.createOrder(order); } catch (err) { console.warn('pedido local, fallo remoto:', err.message); }
+        try { await ML.SB.rest('rpc/record_order_costs', { method: 'POST', body: { p_ref: order.ref } }); } catch (err) {}
         const conVariante = (order.items || []).filter((it) => it.variantId);
         for (const it of conVariante) {
           try { await ML.SB.decrementStock(it.id, it.variantId, it.qty); } catch (err) {}
