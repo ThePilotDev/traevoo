@@ -29,6 +29,7 @@ jobs:
         run: node tools/build.mjs --env=staging
 
       - name: Deploy a Cloudflare Pages
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -38,3 +39,9 @@ jobs:
             --project-name=${{ github.event_name == 'pull_request' && 'traevoo-staging' || 'traevoo' }}
             --branch=${{ github.head_ref || 'main' }}
             --commit-dirty=true
+
+      - name: Aviso si faltan secretos
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' }}
+        run: |
+          echo "::notice::Falta CLOUDFLARE_API_TOKEN. El build pasó, pero no se desplegó."
+          echo "Crea un token con permiso 'Cloudflare Pages: Edit' y guárdalo en Settings → Secrets → Actions."
