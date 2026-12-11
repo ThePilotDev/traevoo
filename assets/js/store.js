@@ -52,7 +52,9 @@
 
     /* ---------- catálogo ---------- */
     all() {
-      const base = (ML.remoteCatalog && ML.remoteCatalog.length) ? ML.remoteCatalog : ML.PRODUCTS;
+      // Con backend, el catálogo es el backend (aunque esté vacío).
+      // Sin backend (modo local/demo), se usa data.js.
+      const base = (ML.SB && ML.SB.enabled) ? (ML.remoteCatalog || []) : ML.PRODUCTS;
       return base.concat(this.state.extra || []);
     },
     setCatalog(list) { if (list && list.length) ML.remoteCatalog = list; },

@@ -84,19 +84,41 @@
      ======================================================= */
   V.home = function () {
     const all = S.all();
-    const nuevos = all.filter((p) => p.tags && p.tags.indexOf('nuevo') > -1).slice(0, 4);
-    const featured = all.filter((p) => p.featured).slice(0, 4);
+    const byNew = all.slice().sort((a, b) => String(b.added || '').localeCompare(String(a.added || '')));
+    const heroA = byNew[0] || null;
+    const heroB = byNew[1] || null;
+    const heroC = byNew[2] || null;
+    const nuevos = byNew.slice(0, 4);
     const ofertas = all.filter((p) => p.compare > p.price).sort((a, b) => (b.compare - b.price) - (a.compare - a.price)).slice(0, 4);
-    const heroA = S.byId('sony-wh1000xm4') || all[0];
-    const heroB = S.byId('nike-air-max-90') || all[1];
-    const heroC = S.byId('apple-watch-se') || all[2];
+    const featured = all.filter((p) => p.featured);
+    const destacados = (featured.length ? featured : byNew.slice(4, 8)).slice(0, 4);
+    const editorial = byNew[3] || null;
+    const hay = all.length > 0;
     const brands = ['Sony', 'Apple', 'Nike', 'DJI', 'LEGO', 'Dyson', 'JBL', 'Polaroid', 'Ray-Ban', 'Fjällräven'];
+
+    const heroMedia = heroA
+      ? '<div class="hero__media">' +
+          '<figure class="hero__shot hero__shot--a"><a href="#/p/' + heroA.slug + '"><img src="' + heroA.img + '" alt="' + esc(heroA.brand + ' ' + heroA.title) + '"></a>' +
+            '<figcaption><span>' + esc(heroA.brand + ' ' + heroA.title) + '</span><span>' + usd(heroA.price) + '</span></figcaption></figure>' +
+          (heroB ? '<figure class="hero__shot hero__shot--b"><a href="#/p/' + heroB.slug + '"><img src="' + heroB.img + '" alt="' + esc(heroB.brand + ' ' + heroB.title) + '"></a></figure>' : '') +
+          (heroC ? '<figure class="hero__shot hero__shot--c"><a href="#/p/' + heroC.slug + '"><img src="' + heroC.img + '" alt="' + esc(heroC.brand + ' ' + heroC.title) + '"></a></figure>' : '') +
+        '</div>'
+      : '<div class="hero__media hero__media--empty">' +
+          '<div class="hero-empty">' +
+            '<span class="hero-empty__mark"><img src="brand/isotype.svg" alt="Traevoo"></span>' +
+            '<p>Estamos preparando la selección.</p>' +
+            '<small>Muy pronto, piezas que valen la pena.</small>' +
+          '</div>' +
+        '</div>';
+
+    const seccionVacia = (titulo, nota) =>
+      '<div class="empty empty--slim"><span class="empty__mark">' + ico('box') + '</span><h2>' + titulo + '</h2><p>' + nota + '</p><a class="btn btn--line" href="' + ML.wa('Hola Traevoo, quiero saber cuándo llega el catálogo.') + '" data-action="whatsapp" data-msg="Hola Traevoo, quiero saber cuándo llega el catálogo.">' + ico('whatsapp') + ' Avísame</a></div>';
 
     const html =
       '<section class="hero">' +
         '<div class="container hero__grid">' +
           '<div class="hero__copy">' +
-            '<p class="eyebrow">Nueva selección · Diciembre 2026</p>' +
+            '<p class="eyebrow">Nueva selección · ' + new Date().toLocaleDateString('es-VE', { month: 'long', year: 'numeric' }) + '</p>' +
             '<h1 class="hero__title">Lo difícil<br>de encontrar,<br><em>más fácil</em><br>de comprar.</h1>' +
             '<p class="hero__sub">Grandes marcas, descubrimientos inesperados y productos que merecen estar más cerca de ti.</p>' +
             '<div class="hero__cta">' +
@@ -105,12 +127,7 @@
             '</div>' +
             '<ul class="hero__notes"><li>Entrega Express o Smart</li><li>Pago en bolívares</li><li>Garantía Traevoo</li></ul>' +
           '</div>' +
-          '<div class="hero__media">' +
-            '<figure class="hero__shot hero__shot--a"><a href="#/p/' + heroA.slug + '"><img src="' + heroA.img + '" alt="' + esc(heroA.brand + ' ' + heroA.title) + '"></a>' +
-              '<figcaption><span>' + esc(heroA.brand + ' ' + heroA.title) + '</span><span>' + usd(heroA.price) + '</span></figcaption></figure>' +
-            '<figure class="hero__shot hero__shot--b"><a href="#/p/' + heroB.slug + '"><img src="' + heroB.img + '" alt="' + esc(heroB.brand + ' ' + heroB.title) + '"></a></figure>' +
-            '<figure class="hero__shot hero__shot--c"><a href="#/p/' + heroC.slug + '"><img src="' + heroC.img + '" alt="' + esc(heroC.brand + ' ' + heroC.title) + '"></a></figure>' +
-          '</div>' +
+          heroMedia +
         '</div>' +
       '</section>' +
 
@@ -120,8 +137,15 @@
 
       '<section class="section container">' +
         secHead('01', 'Recién llegado', '#/novedades', 'Ver novedades') +
-        grid(nuevos) +
+        (nuevos.length ? grid(nuevos) : seccionVacia('Todavía no hay piezas', 'La primera tanda está en camino. Escríbenos y te avisamos.') ) +
       '</section>' +
+
+      (ofertas.length
+        ? '<section class="section container">' +
+            secHead('02', 'Ofertas seleccionadas', '#/ofertas', 'Ver ofertas', 'Precios de referencia del fabricante. Sin urgencias inventadas.') +
+            grid(ofertas) +
+          '</section>'
+        : '') +
 
       '<section class="feature">' +
         '<div class="container feature__grid">' +
@@ -131,17 +155,21 @@
             '<p class="feature__text">Cada pieza entra al catálogo por una razón: calidad comprobada, un precio que tiene sentido y disponibilidad real. Si no la usaríamos nosotros, no está aquí.</p>' +
             '<a class="sec-link" href="#/tienda">Ver el catálogo ' + ico('arrow') + '</a>' +
           '</div>' +
-          '<figure class="feature__media"><img src="assets/img/camera.jpg" alt="Cámara Sony Alpha" loading="lazy"></figure>' +
+          (editorial
+            ? '<figure class="feature__media"><a href="#/p/' + editorial.slug + '"><img src="' + editorial.img + '" alt="' + esc(editorial.brand + ' ' + editorial.title) + '" loading="lazy"></a></figure>'
+            : '<figure class="feature__media feature__media--empty"><span class="hero-empty__mark"><img src="brand/isotype.svg" alt="Traevoo"></span></figure>') +
         '</div>' +
       '</section>' +
 
-      '<section class="section container">' +
-        secHead('02', 'Ofertas seleccionadas', '#/ofertas', 'Ver ofertas', 'Precios de referencia del fabricante. Sin urgencias inventadas.') +
-        grid(ofertas) +
-      '</section>' +
+      (destacados.length
+        ? '<section class="section container">' +
+            secHead('03', 'Destacados', '#/tienda?sort=destacado', 'Ver catálogo') +
+            grid(destacados) +
+          '</section>'
+        : '') +
 
       '<section class="section container">' +
-        secHead('03', 'Categorías', '#/categorias', 'Todas las categorías') +
+        secHead('04', 'Categorías', '#/categorias', 'Todas las categorías') +
         '<div class="cat-grid">' +
           ML.CATS.map((c) => {
             const meta = ML.CAT_META[c] || {};
@@ -155,10 +183,11 @@
       '</section>' +
 
       '<section class="section container">' +
-        secHead('04', 'Selecciones', null, null, 'Tres formas de empezar si no sabes por dónde.') +
+        secHead('05', 'Selecciones', null, null, 'Tres formas de empezar si no sabes por dónde.') +
         '<div class="coll-grid">' +
           ML.COLLECTIONS.map((col) => {
-            const items = col.ids.map((id) => S.byId(id)).filter(Boolean);
+            let items = col.ids.map((id) => S.byId(id)).filter(Boolean);
+            if (!items.length) items = all.slice(0, 3);
             return '<a class="coll" href="#/c/' + col.id + '">' +
               '<span class="coll__imgs">' + items.map((p) => '<img src="' + p.img + '" alt="' + esc(p.title) + '" loading="lazy">').join('') + '</span>' +
               '<span class="coll__body"><h3>' + col.title + '</h3><p>' + col.blurb + '</p><span class="coll__link">Ver selección ' + ico('arrow') + '</span></span>' +
@@ -1000,8 +1029,19 @@
               '<label class="field"><span>Margen (%)</span><input name="margin" id="admMargin" type="number" min="0" max="80" step="1" value="10"></label>' +
               '<label class="field field--full"><span>Precio de venta calculado</span><div class="calc-field"><strong id="admPrice">US$ 0</strong><small id="admProfit">—</small></div></label>' +
               '<label class="field field--full"><span>Descripción corta</span><input name="sub" placeholder="Audífonos con cancelación de ruido"></label>' +
-              '<label class="field field--full"><span>Foto (URL o archivo)</span><input name="img" id="admImg" placeholder="assets/img/mifoto.jpg"></label>' +
-              '<label class="field field--full"><span>Subir foto</span><input type="file" accept="image/*" id="admFile"><small class="hint" id="admImgStatus">Se sube al almacenamiento de Traevoo.</small></label>' +
+              '<input type="hidden" name="img" id="admImg" value="">' +
+              '<input type="hidden" name="images" id="admImages" value="[]">' +
+              '<div class="field field--full"><span>Fotos del producto</span>' +
+                '<div class="img-manager">' +
+                  '<div class="img-manager__grid" id="admGallery"></div>' +
+                  '<div class="img-manager__add">' +
+                    '<input id="admImgUrl" placeholder="Pega una URL de foto y pulsa Agregar" autocomplete="off">' +
+                    '<button class="btn btn--line btn--sm" type="button" data-action="adm-img-add">Agregar</button>' +
+                    '<label class="btn btn--line btn--sm img-manager__file">Subir<input type="file" accept="image/*" multiple id="admFile" hidden></label>' +
+                  '</div>' +
+                  '<small class="hint" id="admImgStatus">La primera es la principal. Puedes reordenar, quitar o pegar otra URL.</small>' +
+                '</div>' +
+              '</div>' +
               '<label class="field field--full"><span>Proveedores (uno por línea)</span><textarea name="suppliers" rows="2" placeholder="Proveedor US-01&#10;https://…"></textarea></label>' +
               '<label class="field field--full"><span>Especificaciones (una por línea)</span><textarea name="specs" rows="3" placeholder="Batería 30 h&#10;Bluetooth 5.3"></textarea></label>' +
             '</div>' +

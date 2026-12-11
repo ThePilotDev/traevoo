@@ -510,6 +510,32 @@
       if (t) t.textContent = tab === 'register' ? 'Crea tu cuenta' : 'Bienvenido de vuelta';
       return;
     }
+    if (a === 'adm-img-add') {
+      e.preventDefault();
+      const input = $('#admImgUrl');
+      const url = input ? String(input.value || '').trim() : '';
+      if (!/^https?:\/\//i.test(url) && !/^data:image\//i.test(url)) { ML.toast('Pega una URL de imagen válida', 'err'); return; }
+      galleryAdd(url);
+      if (input) input.value = '';
+      return;
+    }
+    if (a === 'adm-img-del') {
+      e.preventDefault();
+      const i = Number(el.getAttribute('data-i'));
+      (ML._gallery || []).splice(i, 1);
+      galleryRender();
+      return;
+    }
+    if (a === 'adm-img-up' || a === 'adm-img-down') {
+      e.preventDefault();
+      const i = Number(el.getAttribute('data-i'));
+      const j = a === 'adm-img-up' ? i - 1 : i + 1;
+      const list = ML._gallery || [];
+      if (j < 0 || j >= list.length) return;
+      const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+      galleryRender();
+      return;
+    }
     if (a === 'addr-new') { e.preventDefault(); openAddressForm(); return; }
     if (a === 'addr-edit') { e.preventDefault(); openAddressForm(el.getAttribute('data-id')); return; }
     if (a === 'addr-default') {
@@ -586,6 +612,7 @@
           const form = document.querySelector('[data-form=admin]');
           if (!form) return;
           const set = function (name, value) { const f = form.querySelector('[name=' + name + ']'); if (f) f.value = value; };
+          gallerySet([d.image].concat(d.images || []));
           set('title', d.title || '');
           set('brand', d.brand || 'eBay');
           set('img', d.image || '');
@@ -654,6 +681,7 @@
       set('availability', prod.availability || 'bajo-pedido');
       set('cost', prod.cost || '');
       set('sub', prod.sub || '');
+      gallerySet([prod.img].concat(prod.images || []));
       set('img', prod.img || '');
       set('specs', (prod.specs || []).join('\n'));
       set('suppliers', (prod.supplier && prod.supplier.links ? prod.supplier.links.join('\n') : ''));
@@ -704,29 +732,9 @@
   /* ---------- cambios ---------- */
   document.addEventListener('change', function (e) {
     const t = e.target;
-    if (t.id === 'admFile' && t.files && t.files[0]) {
-      const file = t.files[0];
-      const status = $('#admImgStatus');
-      const imgInput = document.querySelector('[data-form=admin] [name=img]');
-      if (status) { status.hidden = false; status.textContent = 'Subiendo…'; }
-      if (ML.SB && ML.SB.enabled && ML.SB.session) {
-        ML.SB.uploadImage(file, 'productos').then(function (r) {
-          if (!r.ok) {
-            if (status) status.textContent = 'No se pudo subir: ' + r.error;
-            return;
-          }
-          if (imgInput) imgInput.value = r.url;
-          if (status) status.textContent = 'Foto subida a Traevoo.';
-          ML.toast('Foto subida', 'ok');
-        });
-      } else {
-        const reader = new FileReader();
-        reader.onload = function () {
-          if (imgInput) imgInput.value = String(reader.result);
-          if (status) status.textContent = 'Foto guardada en este navegador (demo).';
-        };
-        reader.readAsDataURL(file);
-      }
+    if (t.id === 'admFile' && t.files && t.files.length) {
+      galleryUpload(t.files).then(function () { ML.toast('Fotos agregadas', 'ok'); });
+      t.value = '';
       return;
     }
     if (t.name === 'delivery') { S.setDelivery(t.value); render(); return; }
@@ -1062,13 +1070,14 @@
       const specs = String(fd.get('specs') || '').split('\n').map((s) => s.trim()).filter(Boolean);
       const product = {
         id: slug, slug: slug, brand: brand, title: title,
+        images: (ML._gallery || []).slice(),
         sub: String(fd.get('sub') || '').trim() || 'Producto seleccionado',
         cat: String(fd.get('cat') || 'Tecnología'),
         cond: String(fd.get('cond') || 'Como nuevo — sin uso'),
         availability: String(fd.get('availability') || 'bajo-pedido'),
         delivery: delivery.length ? delivery : ['express'],
         price: price, compare: 0, cost: cost,
-        img: String(fd.get('img') || '').trim() || 'assets/img/placeholder.svg',
+        img: (ML._gallery || [])[0] || String(fd.get('img') || '').trim() || 'assets/img/placeholder.svg',
         added: new Date().toISOString().slice(0, 10),
         tags: ['nuevo'],
         specs: specs.length ? specs : ['Producto importado', 'Revisado antes de enviar'],
@@ -1115,12 +1124,90 @@
   });
 
   /* ---------- ESC ---------- */
+  document.addEventListener('paste', function (e) {
+    const t = e.target;
+    if (!t || t.id !== 'admImgUrl') return;
+    const data = e.clipboardData;
+    if (!data) return;
+    const file = data.files && data.files[0];
+    if (file && /^image\//.test(file.type)) {
+      e.preventDefault();
+      galleryUpload([file]);
+      return;
+    }
+    const text = String(data.getData('text') || '').trim();
+    if (/^https?:\/\/\S+$/i.test(text)) {
+      e.preventDefault();
+      galleryAdd(text);
+      t.value = '';
+    }
+  });
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       const root = $('#modal-root');
       if (root && root.children.length) ML.closeModal();
     }
   });
+
+  /* ---------- galería de fotos (admin) ---------- */
+  function galleryRender() {
+    const grid = $('#admGallery');
+    if (!grid) return;
+    const list = ML._gallery || [];
+    grid.innerHTML = list.map(function (url, i) {
+      return '<figure class="img-thumb' + (i === 0 ? ' is-main' : '') + '">' +
+        '<img src="' + ML.esc(url) + '" alt="Foto ' + (i + 1) + '">' +
+        (i === 0 ? '<span class="img-thumb__badge">Principal</span>' : '') +
+        '<div class="img-thumb__tools">' +
+          (i > 0 ? '<button type="button" data-action="adm-img-up" data-i="' + i + '" aria-label="Mover a la izquierda">←</button>' : '') +
+          (i < list.length - 1 ? '<button type="button" data-action="adm-img-down" data-i="' + i + '" aria-label="Mover a la derecha">→</button>' : '') +
+          '<button type="button" data-action="adm-img-del" data-i="' + i + '" aria-label="Quitar">×</button>' +
+        '</div>' +
+      '</figure>';
+    }).join('');
+    const hidden = $('#admImages');
+    if (hidden) hidden.value = JSON.stringify(list);
+    const main = $('#admImg');
+    if (main) main.value = list[0] || '';
+  }
+
+  function gallerySet(list) {
+    const seen = [];
+    (list || []).forEach(function (u) { if (u && seen.indexOf(u) === -1) seen.push(u); });
+    ML._gallery = seen;
+    galleryRender();
+  }
+
+  function galleryAdd(url) {
+    if (!url) return;
+    ML._gallery = ML._gallery || [];
+    if (ML._gallery.indexOf(url) === -1) ML._gallery.push(url);
+    galleryRender();
+  }
+
+  async function galleryUpload(files) {
+    const status = $('#admImgStatus');
+    const list = Array.from(files || []);
+    if (!list.length) return;
+    for (const file of list) {
+      if (!/^image\//.test(file.type)) continue;
+      if (status) { status.hidden = false; status.textContent = 'Subiendo ' + file.name + '…'; }
+      if (ML.SB && ML.SB.enabled && ML.SB.session) {
+        const r = await ML.SB.uploadImage(file, 'productos');
+        if (r.ok) galleryAdd(r.url);
+        else if (status) status.textContent = 'No se pudo subir: ' + r.error;
+      } else {
+        const dataUrl = await new Promise(function (res) {
+          const reader = new FileReader();
+          reader.onload = function () { res(String(reader.result)); };
+          reader.readAsDataURL(file);
+        });
+        galleryAdd(dataUrl);
+      }
+    }
+    if (status) status.textContent = 'Fotos listas. La primera es la principal.';
+  }
 
   /* ---------- direcciones ---------- */
   async function reloadAddresses() {

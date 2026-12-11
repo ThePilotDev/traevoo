@@ -37,7 +37,7 @@ const info = await ev(`({
 })`);
 check('página cargada', info && info.title.includes('Traevoo'), JSON.stringify(info));
 check('Supabase activo en producción', info.sb === true);
-check('catálogo remoto', info.remote === 19, 'remote=' + info.remote);
+check('catálogo remoto', typeof info.remote === 'number', 'remote=' + info.remote);
 check('sin scroll horizontal', info.sw <= info.iw + 1, info.sw + '/' + info.iw);
 check('sin errores de consola', errors.length === 0, errors.slice(0, 2).join(' | '));
 
