@@ -515,6 +515,17 @@
       if (t) t.textContent = tab === 'register' ? 'Crea tu cuenta' : 'Bienvenido de vuelta';
       return;
     }
+    if (a === 'pay-confirm' || a === 'pay-reject') {
+      e.preventDefault();
+      const ref = el.getAttribute('data-ref');
+      const action = a === 'pay-confirm' ? 'confirmar' : 'rechazar';
+      ML.SB.reviewPayment(ref, action).then(function (res) {
+        if (!res || !res.ok) { ML.toast((res && res.error) || 'No se pudo actualizar', 'err'); return; }
+        ML.toast(action === 'confirmar' ? 'Pago confirmado' : 'Pago rechazado', 'ok');
+        loadAdminOrders();
+      });
+      return;
+    }
     if (a === 'accept-cart') {
       e.preventDefault();
       S.acceptCartChanges();
@@ -981,6 +992,28 @@
       const sortNow = parse().q.sort;
       if (sortNow && sortNow !== 'destacado') params.push('sort=' + sortNow);
       location.hash = base + (params.length ? '?' + params.join('&') : '');
+      return;
+    }
+    if (kind === 'payment') {
+      e.preventDefault();
+      const ref = form.getAttribute('data-ref');
+      const data = {
+        method: 'pagomovil',
+        bank: String(fd.get('bank') || ''),
+        phone: String(fd.get('phone') || ''),
+        reference: String(fd.get('reference') || '').trim(),
+        date: String(fd.get('date') || ''),
+        amount: Number(fd.get('amount')) || 0,
+        at: new Date().toISOString()
+      };
+      if (!data.reference) { ML.toast('Escribe el número de referencia', 'err'); return; }
+      ML.SB.submitPayment(ref, data).then(function (res) {
+        if (!res || !res.ok) { ML.toast((res && res.error) || 'No se pudo registrar', 'err'); return; }
+        const local = (S.state.orders || []).filter(function (o) { return o.ref === ref; })[0];
+        if (local) { local.paymentRef = data; local.paymentStatus = 'pendiente'; S.save(); }
+        ML.toast('Referencia enviada. La verificamos en breve.', 'ok');
+        render();
+      });
       return;
     }
     if (kind === 'smart') {
@@ -1552,6 +1585,33 @@
     ML._costBreak = out;
   }
 
+  async function loadAdminOrders() {
+    const box = document.getElementById('admOrders');
+    if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
+    const rows = await ML.SB.adminOrders();
+    if (!rows || !rows.length) { box.innerHTML = '<span class="hint">Todavía no hay pedidos.</span>'; return; }
+    const badge = function (o) {
+      if (o.payment_status === 'confirmado') return '<span class="tag tag--ok">Pagado</span>';
+      if (o.payment_status === 'rechazado') return '<span class="tag tag--err">Rechazado</span>';
+      if (o.payment_ref) return '<span class="tag tag--wait">Por verificar</span>';
+      return '<span class="tag">Sin referencia</span>';
+    };
+    box.innerHTML = '<div class="orders-table">' + rows.map(function (o) {
+      const pr = o.payment_ref || {};
+      const cust = o.customer || {};
+      const fecha = new Date(o.created_at).toLocaleDateString('es-VE', { day: '2-digit', month: 'short' });
+      return '<div class="order-row">' +
+        '<div class="order-row__main"><strong class="mono">' + ML.esc(o.ref) + '</strong><span>' + fecha + ' · ' + ML.esc(cust.name || cust.email || '—') + '</span></div>' +
+        '<div class="order-row__pay"><span>' + ML.fmtUSD(Number(o.total_eur) || 0) + '</span>' + badge(o) + (pr.reference ? '<small class="mono">' + ML.esc(pr.reference) + ' · ' + ML.esc(pr.bank || '') + '</small>' : '<small>Sin referencia</small>') + '</div>' +
+        '<div class="order-row__act">' +
+          (o.payment_status === 'confirmado' ? '<span class="hint">Confirmado</span>' :
+            '<button class="btn btn--primary btn--xs" data-action="pay-confirm" data-ref="' + ML.esc(o.ref) + '">Confirmar</button>' +
+            '<button class="btn btn--line btn--xs" data-action="pay-reject" data-ref="' + ML.esc(o.ref) + '">Rechazar</button>') +
+        '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
   async function loadSmartStats() {
     const box = document.getElementById('smartStats');
     if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
@@ -1973,7 +2033,7 @@
 
   window.addEventListener('hashchange', function () {
     const p = parse().path;
-    if (p === '/admin') setTimeout(function () { render(); loadSmartStats(); }, 50);
+    if (p === '/admin') setTimeout(function () { render(); loadSmartStats(); loadAdminOrders(); }, 50);
     if ((p === '/carrito' || p === '/checkout') && ML.SB && ML.SB.enabled) {
       ML.SB.products().then(function (list) {
         if (list) S.setCatalog(list);

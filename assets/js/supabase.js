@@ -447,6 +447,21 @@
       } catch (e) { return { ok: false, error: e.message }; }
     },
 
+    async submitPayment(order, data) {
+      try { return await this.rest('rpc/submit_payment', { method: 'POST', body: { p_order: order, p_data: data } }); }
+      catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async reviewPayment(order, action, note) {
+      try { return await this.rest('rpc/review_payment', { method: 'POST', body: { p_order: order, p_action: action, p_note: note || null } }); }
+      catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async adminOrders() {
+      try { return await this.rest('orders?select=ref,created_at,customer,total_eur,payment_status,payment_ref,status&order=created_at.desc&limit=60'); }
+      catch (e) { return []; }
+    },
+
     async saveSetting(key, value) {
       try {
         await this.rest('app_settings?on_conflict=key', {

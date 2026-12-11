@@ -70,6 +70,12 @@ async function runZoom() {
   console.log('directorio actualizado a solo Zoom');
 }
 
+async function runPagos() {
+  const sql = await readFile(join(__dirname, 'pagos.sql'), 'utf8');
+  await client.query(sql);
+  console.log('pagos: referencia, revision y auditoria aplicados');
+}
+
 async function runCheckout() {
   const sql = await readFile(join(__dirname, 'checkout.sql'), 'utf8');
   await client.query(sql);
@@ -232,6 +238,7 @@ async function main() {
     else if (cmd === 'smartcart') await runSmart();
     else if (cmd === 'ordersadmin') await runOrdersAdmin();
     else if (cmd === 'checkout') await runCheckout();
+    else if (cmd === 'pagos') await runPagos();
     else if (cmd === 'zoom') await runZoom();
     else if (cmd === 'seed') await runSeed();
     else if (cmd === 'reset') {

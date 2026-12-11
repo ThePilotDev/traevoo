@@ -884,6 +884,22 @@
           '<div class="order-ref"><span class="mono">Número de pedido</span><strong class="order-ref__code">' + order.ref + '</strong><button class="btn-copy" data-action="copy" data-text="' + order.ref + '" aria-label="Copiar número">' + ico('copy') + '</button></div>' +
         '</div>' +
 
+        (order.paymentStatus === 'confirmado'
+          ? '<div class="pay-box pay-box--ok">' + ico('check') + '<div><strong>Pago confirmado</strong><p>Recibimos tu pago y el pedido entra en preparación.</p></div></div>'
+          : order.paymentRef
+            ? '<div class="pay-box pay-box--wait">' + ico('clock') + '<div><strong>Pago en verificación</strong><p>Referencia <span class="mono">' + esc(order.paymentRef.reference || '') + '</span> · ' + (order.paymentRef.bank || '') + ' · ' + usd(Number(order.paymentRef.amount) || 0) + '. Si no se confirma al instante puede tardar hasta 1 día hábil.</p></div></div>'
+            : '<form class="pay-box pay-box--form" data-form="payment" data-ref="' + order.ref + '">' +
+                '<div class="pay-box__head">' + ico('tag') + '<div><strong>Ya pagué</strong><p>Registra la referencia para que podamos verificarla. Si no se confirma al instante puede tardar hasta 1 día hábil.</p></div></div>' +
+                '<div class="pay-form">' +
+                  '<label class="field"><span>Banco</span><select name="bank">' + ['Banesco','Mercantil','Venezuela','Provincial','BNC','Bancamiga','Otro'].map(function (b) { return '<option>' + b + '</option>'; }).join('') + '</select></label>' +
+                  '<label class="field"><span>Teléfono emisor</span><input name="phone" inputmode="tel" placeholder="0414…"></label>' +
+                  '<label class="field"><span>Número de referencia</span><input name="reference" required placeholder="Últimos dígitos"></label>' +
+                  '<label class="field"><span>Fecha del pago</span><input name="date" type="date"></label>' +
+                  '<label class="field"><span>Monto (Bs)</span><input name="amount" type="number" step="0.01" value="' + Math.round(order.totalBs * 100) / 100 + '"></label>' +
+                  '<button class="btn btn--primary" type="submit">Enviar referencia</button>' +
+                '</div>' +
+              '</form>') +
+
         '<div class="order-grid">' +
           '<div>' +
             '<section class="panel">' +
@@ -1283,6 +1299,11 @@
                 '</div>' +
                 '<button class="btn btn--primary btn--block" type="submit" style="margin-top:12px">Guardar márgenes</button>' +
               '</form>' +
+            '</div>' +
+
+            '<div class="panel panel--wide">' +
+              '<h2 class="panel__title">' + ico('box') + ' Pedidos</h2>' +
+              '<div id="admOrders"><span class="hint">Cargando pedidos…</span></div>' +
             '</div>' +
 
             '<div class="panel">' +

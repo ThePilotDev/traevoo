@@ -1112,3 +1112,29 @@ ul, ol { margin: 0; }
 .pay-status svg { width: 12px; height: 12px; }
 
 .lock__note { display: block; margin-top: 6px; font-size: 9.5px; line-height: 1.5; color: var(--muted); max-width: 220px; }
+
+.pay-box { border: 1px solid var(--line); border-radius: 3px; padding: 16px; margin: 18px 0; background: var(--surface); display: flex; gap: 12px; align-items: flex-start; }
+.pay-box svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+.pay-box strong { display: block; font-size: 12.5px; margin-bottom: 3px; }
+.pay-box p { font-size: 11px; color: var(--muted); line-height: 1.6; }
+.pay-box--ok { border-color: #b9dfc4; background: #f0f8f2; }
+.pay-box--wait { border-color: var(--accent); background: var(--sky); }
+.pay-box--form { display: block; }
+.pay-box__head { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
+.pay-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
+.pay-form .field { margin: 0; }
+.pay-form button { grid-column: span 3; justify-self: start; }
+@media (max-width: 720px) { .pay-form { grid-template-columns: 1fr; } .pay-form button { grid-column: auto; width: 100%; } }
+.orders-table { display: grid; gap: 2px; }
+.order-row { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.order-row__main { display: flex; flex-direction: column; gap: 2px; }
+.order-row__main span { font-size: 10px; color: var(--muted); }
+.order-row__pay { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; }
+.order-row__pay small { font-size: 9.5px; color: var(--muted); }
+.order-row__act { display: flex; gap: 6px; align-items: center; }
+.btn--xs { padding: 6px 10px; font-size: 10px; }
+.tag { font-size: 9px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border-radius: 99px; background: var(--sand); }
+.tag--ok { background: #e3f2e6; color: #1e6b35; }
+.tag--wait { background: var(--sky); }
+.tag--err { background: #fbe5e5; color: #8a2323; }
+@media (max-width: 700px) { .order-row { grid-template-columns: 1fr auto; } .order-row__act { grid-column: span 2; } }

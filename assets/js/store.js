@@ -300,7 +300,7 @@
         subtotal: t.subtotal, off: t.off, shipping: t.shipping, deliveryKey: t.deliveryKey, smartcart: t.smartOff || 0,
         total: t.total, rate: rate, totalBs: t.total * rate,
         coupon: this.state.coupon ? this.state.coupon.code : null,
-        customer, pay, status: 'recibido', paymentStatus: 'pendiente',
+        customer, pay, status: 'recibido', paymentStatus: 'pendiente', paymentRef: null,
         history: [{ key: 'recibido', at: new Date().toISOString() }]
       };
       this.state.orders.unshift(order);
