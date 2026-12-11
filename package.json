@@ -12,6 +12,7 @@
     "rollback": "node tools/rollback.mjs",
     "backup": "node supabase/backup.mjs",
     "restore": "node supabase/restore.mjs",
-    "test": "node tools/test.mjs"
+    "test": "node tools/test.mjs",
+    "images": "python tools/images.py"
   }
 }

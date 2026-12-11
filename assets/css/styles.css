@@ -1065,3 +1065,6 @@ ul, ol { margin: 0; }
 .step p { font-size: 11.5px; color: var(--muted); line-height: 1.6; }
 @media (max-width: 860px) { .steps { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } .shop-filters input, .shop-filters select { min-width: 0; width: 100%; } .shop-filters > * { flex: 1 1 45%; } }
+
+.chips--sub { margin: -6px 0 16px; }
+.chip--sm { padding: 5px 9px; font-size: 10.5px; }

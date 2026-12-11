@@ -264,6 +264,11 @@ node supabase/roles.mjs set soporte@traevoo.com support
 
 El panel `#/admin` responde «Acceso restringido» si el usuario no tiene rol `admin`.
 
+### Subcategorías e imágenes
+
+- Taxonomía en `ML.SUBS` (`assets/js/data.js`): cada categoría tiene sus subcategorías. El catálogo muestra chips de segundo nivel al elegir una categoría, y el panel permite asignarla por producto.
+- Las imágenes locales se convierten a WebP en 640 px con `npm run images`, que genera `assets/img/manifest.js`; las tarjetas usan `srcset` y `sizes`. Las fotos remotas (eBay) se sirven tal cual con `loading="lazy"`.
+
 ### Agencias
 
 Solo **Zoom**. `public.branches` guarda el directorio completo: 267 oficinas Zoom en 21 estados (54 en Caracas). El formulario filtra estado → ciudad → oficina y arranca en Distrito Capital. La fuente está en `supabase/data/zoom-todas.csv`.

@@ -325,7 +325,7 @@
       return (rows || []).map(function (r) {
         return {
           id: r.id, slug: r.slug, brand: r.brand, title: r.title, sub: r.subtitle || '',
-          cat: r.category, cond: r.condition || '', availability: r.availability,
+          cat: r.category, subcat: r.subcategory || '', cond: r.condition || '', availability: r.availability,
           price: Number(r.price_usd !== undefined ? r.price_usd : r.price_eur), compare: (r.compare_usd || r.compare_eur) ? Number(r.compare_usd || r.compare_eur) : 0,
           img: r.image_url || 'assets/img/placeholder.svg',
           images: Array.isArray(r.images) ? r.images : [],
@@ -352,6 +352,7 @@
         title: p.title || '',
         subtitle: p.sub || '',
         category: p.cat || 'Tecnología',
+        subcategory: p.subcat || null,
         condition: p.cond || '',
         availability: p.availability || 'bajo-pedido',
         price_usd: Number(p.price) || 0,
@@ -407,7 +408,7 @@
     async updateProduct(id, patch) {
       try {
         const body = {};
-        ['brand', 'title', 'subtitle', 'category', 'condition', 'availability', 'image_url'].forEach(function (k) {
+        ['brand', 'title', 'subtitle', 'category', 'subcategory', 'condition', 'availability', 'image_url'].forEach(function (k) {
           if (patch[k] !== undefined) body[k] = patch[k];
         });
         if (patch.price_usd !== undefined) body.price_usd = Number(patch.price_usd);

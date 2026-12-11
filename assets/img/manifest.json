@@ -1,0 +1,135 @@
+{
+ "backpack.jpg": {
+  "w": 1000,
+  "h": 1500,
+  "sources": {
+   "640": "backpack-640.webp"
+  }
+ },
+ "camera.jpg": {
+  "w": 1000,
+  "h": 1250,
+  "sources": {
+   "640": "camera-640.webp"
+  }
+ },
+ "console.jpg": {
+  "w": 1000,
+  "h": 667,
+  "sources": {
+   "640": "console-640.webp"
+  }
+ },
+ "controller.jpg": {
+  "w": 1000,
+  "h": 667,
+  "sources": {
+   "640": "controller-640.webp"
+  }
+ },
+ "drone.jpg": {
+  "w": 1000,
+  "h": 667,
+  "sources": {
+   "640": "drone-640.webp"
+  }
+ },
+ "earbuds.jpg": {
+  "w": 1000,
+  "h": 667,
+  "sources": {
+   "640": "earbuds-640.webp"
+  }
+ },
+ "headphones.jpg": {
+  "w": 1000,
+  "h": 667,
+  "sources": {
+   "640": "headphones-640.webp"
+  }
+ },
+ "instant.jpg": {
+  "w": 1000,
+  "h": 667,
+  "sources": {
+   "640": "instant-640.webp"
+  }
+ },
+ "jeans.jpg": {
+  "w": 1000,
+  "h": 800,
+  "sources": {
+   "640": "jeans-640.webp"
+  }
+ },
+ "keyboard.jpg": {
+  "w": 1000,
+  "h": 671,
+  "sources": {
+   "640": "keyboard-640.webp"
+  }
+ },
+ "lego.jpg": {
+  "w": 1000,
+  "h": 667,
+  "sources": {
+   "640": "lego-640.webp"
+  }
+ },
+ "salon.jpg": {
+  "w": 1000,
+  "h": 1498,
+  "sources": {
+   "640": "salon-640.webp"
+  }
+ },
+ "sneaker2.jpg": {
+  "w": 1000,
+  "h": 800,
+  "sources": {
+   "640": "sneaker2-640.webp"
+  }
+ },
+ "sneakers.jpg": {
+  "w": 1000,
+  "h": 667,
+  "sources": {
+   "640": "sneakers-640.webp"
+  }
+ },
+ "speaker.jpg": {
+  "w": 1000,
+  "h": 563,
+  "sources": {
+   "640": "speaker-640.webp"
+  }
+ },
+ "sunglasses.jpg": {
+  "w": 1000,
+  "h": 1000,
+  "sources": {
+   "640": "sunglasses-640.webp"
+  }
+ },
+ "turntable.jpg": {
+  "w": 1000,
+  "h": 664,
+  "sources": {
+   "640": "turntable-640.webp"
+  }
+ },
+ "watch.jpg": {
+  "w": 1000,
+  "h": 726,
+  "sources": {
+   "640": "watch-640.webp"
+  }
+ },
+ "watch2.jpg": {
+  "w": 1000,
+  "h": 1498,
+  "sources": {
+   "640": "watch2-640.webp"
+  }
+ }
+}

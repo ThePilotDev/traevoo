@@ -20,13 +20,30 @@
 
   /* ---------- piezas compartidas ---------- */
 
+  function imgTag(src, alt, opts) {
+    const o = opts || {};
+    const lazy = o.eager ? '' : ' loading="lazy"';
+    const cls = o.cls ? ' class="' + o.cls + '"' : '';
+    const sizes = o.sizes || '(max-width: 720px) 50vw, 25vw';
+    const m = /assets\/img\/([^/?#]+)$/.exec(String(src || ''));
+    const manifest = window.ML_IMG || {};
+    const entry = m ? manifest[m[1]] : null;
+    if (entry && entry.sources && Object.keys(entry.sources).length) {
+      const widths = Object.keys(entry.sources).map(Number).sort(function (a, b) { return a - b; });
+      const biggest = widths[widths.length - 1];
+      const srcset = widths.map(function (w) { return 'assets/img/' + entry.sources[w] + ' ' + w + 'w'; }).join(', ');
+      return '<img src="assets/img/' + entry.sources[biggest] + '" srcset="' + srcset + '" sizes="' + sizes + '" alt="' + esc(alt) + '"' + cls + lazy + '>';
+    }
+    return '<img src="' + src + '" alt="' + esc(alt) + '"' + cls + lazy + '>';
+  }
+
   function card(p, opts) {
     const fav = S.isFav(p.id);
     const soldout = !S.isAvailable(p);
     const showRef = opts && opts.ref;
     return '<article class="card' + (soldout ? ' card--off' : '') + '">' +
       '<div class="card__media">' +
-        '<a href="#/p/' + p.slug + '" aria-label="' + esc(p.brand + ' ' + p.title) + '"><img src="' + p.img + '" alt="' + esc(p.brand + ' ' + p.title) + '" loading="lazy"></a>' +
+        '<a href="#/p/' + p.slug + '" aria-label="' + esc(p.brand + ' ' + p.title) + '">' + imgTag(p.img, p.brand + ' ' + p.title, { sizes: '(max-width: 720px) 50vw, 25vw' }) + '</a>' +
         '<button class="card__fav' + (fav ? ' is-on' : '') + '" data-action="fav" data-id="' + p.id + '" aria-label="Guardar ' + esc(p.title) + '" aria-pressed="' + fav + '">' + ico('heart') + '</button>' +
         (soldout ? '<span class="card__flag">Agotado</span>' : '') +
       '</div>' +
@@ -244,6 +261,7 @@
     const term = (q.q || '').trim();
     const termLc = term.toLowerCase();
     const sort = q.sort || (mode === 'nuevo' ? 'nuevo' : 'destacado');
+    const subcat = q.sub || '';
     const cond = q.cond || '';
     const avail = q.avail || '';
     const min = Number(q.min) || 0;
@@ -256,6 +274,7 @@
     let list = S.all().slice();
     if (mode === 'ofertas') list = list.filter((p) => p.compare > p.price);
     if (cat !== 'Todas') list = list.filter((p) => p.cat === cat);
+    if (subcat) list = list.filter((p) => (p.subcat || '').toLowerCase() === subcat.toLowerCase());
     if (termLc) list = list.filter((p) => (p.brand + ' ' + p.title + ' ' + (p.sub || '') + ' ' + p.cat).toLowerCase().indexOf(termLc) > -1);
     if (avail) list = list.filter((p) => p.availability === avail);
     if (cond === 'nuevo') list = list.filter((p) => /^nuevo/i.test(p.cond || ''));
@@ -275,11 +294,12 @@
 
     const base = mode === 'ofertas' ? '#/ofertas' : mode === 'nuevo' ? '#/novedades' : '#/tienda';
     const hrefWith = (over) => {
-      const cur = Object.assign({ cat: cat, q: term, sort: sort, cond: cond, avail: avail, min: min, max: max, n: shown }, over || {});
+      const cur = Object.assign({ cat: cat, q: term, sort: sort, subcat: subcat, cond: cond, avail: avail, min: min, max: max, n: shown }, over || {});
       const params = [];
       if (cur.cat && cur.cat !== 'Todas') params.push('cat=' + encodeURIComponent(cur.cat));
       if (cur.q) params.push('q=' + encodeURIComponent(cur.q));
       if (cur.sort && cur.sort !== 'destacado') params.push('sort=' + cur.sort);
+      if (cur.subcat) params.push('sub=' + encodeURIComponent(cur.subcat));
       if (cur.cond) params.push('cond=' + cur.cond);
       if (cur.avail) params.push('avail=' + cur.avail);
       if (cur.min) params.push('min=' + cur.min);
@@ -310,6 +330,11 @@
           '<div class="chips" role="tablist" aria-label="Categorías">' +
             ['Todas'].concat(ML.CATS).map((c) => '<a class="chip' + (c === cat ? ' is-on' : '') + '" href="' + hrefWith({ cat: c, n: step }) + '">' + c + '</a>').join('') +
           '</div>' +
+          (cat !== 'Todas' && ML.SUBS[cat] ? '<div class="chips chips--sub" aria-label="Subcategorías">' +
+            ['Todas'].concat(ML.SUBS[cat]).map((x) => {
+              const val = x === 'Todas' ? '' : x;
+              return '<a class="chip chip--sm' + ((subcat || '') === val ? ' is-on' : '') + '" href="' + hrefWith({ subcat: val, n: step }) + '">' + x + '</a>';
+            }).join('') + '</div>' : '') +
           '<div class="shop-tools">' +
             '<form class="shop-search" data-form="shop-search">' +
               ico('search') +
@@ -453,7 +478,7 @@
         '<div class="pdp">' +
           '<div class="pdp__gallery">' +
             '<div class="gallery" id="gallery">' +
-              '<div class="gallery__main" id="galleryMain"><img src="' + img + '" alt="' + esc(p.brand + ' ' + p.title) + '"></div>' +
+              '<div class="gallery__main" id="galleryMain">' + imgTag(img, p.brand + ' ' + p.title, { eager: true, sizes: '(max-width: 860px) 100vw, 50vw' }) + '</div>' +
               '<div class="gallery__thumbs">' +
                 '<button class="thumb is-on" data-thumb="0" aria-label="Vista principal"><img src="' + p.img + '" alt=""></button>' +
                 '<button class="thumb" data-thumb="1" aria-label="Detalle"><img src="' + p.img + '" alt="" class="is-crop"></button>' +
@@ -463,7 +488,7 @@
           '</div>' +
 
           '<div class="pdp__info">' +
-            '<div class="pdp__top"><a class="pdp__brand" href="#/marca/' + encodeURIComponent(p.brand) + '">' + esc(p.brand) + '</a><span class="pdp__cat">' + esc(p.cat) + '</span></div>' +
+            '<div class="pdp__top"><a class="pdp__brand" href="#/marca/' + encodeURIComponent(p.brand) + '">' + esc(p.brand) + '</a><span class="pdp__cat">' + esc(p.cat) + (p.subcat ? ' · ' + esc(p.subcat) : '') + '</span></div>' +
             '<h1 class="pdp__title">' + esc(p.brand) + ' ' + esc(p.title) + '</h1>' +
             '<p class="pdp__sub">' + esc(p.sub) + '</p>' +
 
@@ -1125,6 +1150,9 @@
               '<label class="field field--full"><span>Nombre del producto</span><input name="title" required placeholder="WH-1000XM5"></label>' +
               '<label class="field"><span>Marca</span><input name="brand" required placeholder="Sony"></label>' +
               '<label class="field"><span>Categoría</span><select name="cat">' + ML.CATS.map((c) => '<option>' + c + '</option>').join('') + '</select></label>' +
+              '<label class="field"><span>Subcategoría</span><select name="subcat"><option value="">—</option>' +
+                ML.CATS.map((c) => (ML.SUBS[c] || []).map((x) => '<option value="' + x + '">' + c + ' · ' + x + '</option>').join('')).join('') +
+              '</select></label>' +
               '<label class="field"><span>Condición</span><select name="cond"><option>Nuevo — sellado</option><option>Nuevo — caja abierta</option><option>Como nuevo — sin uso</option><option>Reacondicionado oficial</option><option>Usado — excelente estado</option><option>Usado — buen estado</option></select></label>' +
               '<label class="field"><span>Disponibilidad</span><select name="availability">' + Object.keys(AVAIL).map((k) => '<option value="' + k + '"' + (k === 'bajo-pedido' ? ' selected' : '') + '>' + AVAIL[k].label + '</option>').join('') + '</select></label>' +
               '<label class="field"><span>Costo de adquisición (US$)</span><input name="cost" id="admCost" type="number" min="1" step="0.01" required placeholder="100"></label>' +

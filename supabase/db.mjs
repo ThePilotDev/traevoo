@@ -70,6 +70,12 @@ async function runZoom() {
   console.log('directorio actualizado a solo Zoom');
 }
 
+async function runSubs() {
+  const sql = await readFile(join(__dirname, 'subs.sql'), 'utf8');
+  await client.query(sql);
+  console.log('columna subcategory aplicada');
+}
+
 async function runStock() {
   const sql = await readFile(join(__dirname, 'stock.sql'), 'utf8');
   await client.query(sql);
@@ -115,7 +121,7 @@ async function runBranches() {
 async function runSeed() {
   const products = await loadCatalog();
   const cols = ['id', 'slug', 'brand', 'title', 'subtitle', 'category', 'condition', 'availability',
-    'price_usd', 'compare_usd', 'image_url', 'specs', 'deliveries', 'featured', 'tags', 'active', 'sort_order'];
+    'price_usd', 'compare_usd', 'image_url', 'specs', 'deliveries', 'featured', 'tags', 'active', 'sort_order', 'subcategory'];
 
   let i = 0;
   for (const p of products) {
@@ -123,7 +129,7 @@ async function runSeed() {
     const values = [
       p.id, p.slug, p.brand, p.title, p.sub || null, p.cat, p.cond || null, p.availability || 'bajo-pedido',
       p.price, p.compare || null, p.img || null, JSON.stringify(p.specs || []),
-      p.delivery || ['express', 'smart'], !!p.featured, p.tags || [], (p.availability !== 'agotado'), i
+      p.delivery || ['express', 'smart'], !!p.featured, p.tags || [], (p.availability !== 'agotado'), i, p.subcat || null
     ];
     const placeholders = values.map((_, k) => '$' + (k + 1)).join(',');
     await client.query(
@@ -162,6 +168,7 @@ async function main() {
     else if (cmd === 'suppliers') await runSuppliers();
     else if (cmd === 'variants') await runVariants();
     else if (cmd === 'stock') await runStock();
+    else if (cmd === 'subs') await runSubs();
     else if (cmd === 'zoom') await runZoom();
     else if (cmd === 'seed') await runSeed();
     else if (cmd === 'reset') {

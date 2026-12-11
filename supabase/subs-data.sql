@@ -1,0 +1,20 @@
+-- subcategorías de los productos demo
+update public.products set subcategory = 'Audífonos' where id = 'sony-wh1000xm4';
+update public.products set subcategory = 'Audífonos' where id = 'airpods-pro-2';
+update public.products set subcategory = 'Parlantes' where id = 'jbl-charge-5';
+update public.products set subcategory = 'Sneakers' where id = 'nike-air-max-90';
+update public.products set subcategory = 'Deportivos' where id = 'nike-pegasus-39';
+update public.products set subcategory = 'Smartwatch' where id = 'apple-watch-se';
+update public.products set subcategory = 'Clásicos' where id = 'cronografo-suizo';
+update public.products set subcategory = 'Cámaras' where id = 'sony-a6400';
+update public.products set subcategory = 'Instantáneas' where id = 'polaroid-now-plus';
+update public.products set subcategory = 'Gafas' where id = 'rayban-round';
+update public.products set subcategory = 'Denim' where id = 'levis-501';
+update public.products set subcategory = 'Bolsos' where id = 'fjallraven-kanken';
+update public.products set subcategory = 'Consolas' where id = 'nintendo-switch-oled';
+update public.products set subcategory = 'Periféricos' where id = 'dualsense-ps5';
+update public.products set subcategory = 'Drones' where id = 'dji-mini-3';
+update public.products set subcategory = 'Periféricos' where id = 'apple-magic-keyboard';
+update public.products set subcategory = 'Cuidado personal' where id = 'dyson-supersonic';
+update public.products set subcategory = 'Bloques' where id = 'lego-classic-11717';
+update public.products set subcategory = 'Vintage' where id = 'vinilos-jazz';

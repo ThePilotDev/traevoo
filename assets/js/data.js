@@ -5,6 +5,17 @@
    ========================================================= */
 window.ML = window.ML || {};
 
+ML.SUBS = {
+  Audio: ['Audífonos', 'Parlantes', 'Tornamesas'],
+  Calzado: ['Sneakers', 'Deportivos', 'Botas'],
+  Relojes: ['Smartwatch', 'Clásicos', 'Deportivos'],
+  Fotografía: ['Cámaras', 'Instantáneas', 'Lentes'],
+  Moda: ['Bolsos', 'Gafas', 'Denim'],
+  Tecnología: ['Consolas', 'Periféricos', 'Drones'],
+  Hogar: ['Cocina', 'Limpieza', 'Cuidado personal'],
+  Coleccionables: ['Bloques', 'Figuras', 'Vintage']
+};
+
 ML.CATS = ['Audio', 'Calzado', 'Relojes', 'Fotografía', 'Moda', 'Tecnología', 'Hogar', 'Coleccionables'];
 
 /* imagen y gancho de cada categoría para la landing */
@@ -27,7 +38,8 @@ ML.COLLECTIONS = [
 
 ML.PRODUCTS = [
   {
-    id: 'sony-wh1000xm4', slug: 'sony-wh1000xm4', brand: 'Sony',
+    id: 'sony-wh1000xm4',
+    subcat: 'Audífonos', slug: 'sony-wh1000xm4', brand: 'Sony',
     title: 'WH-1000XM4', sub: 'Audífonos con cancelación de ruido',
     cat: 'Audio', cond: 'Como nuevo — sin uso', availability: 'bajo-pedido',
     delivery: ['express', 'smart'],
@@ -37,7 +49,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor US-01', url: '', note: 'Lote verificado 08/12' }
   },
   {
-    id: 'airpods-pro-2', slug: 'airpods-pro-2', brand: 'Apple',
+    id: 'airpods-pro-2',
+    subcat: 'Audífonos', slug: 'airpods-pro-2', brand: 'Apple',
     title: 'AirPods Pro 2.ª gen', sub: 'USB-C, con estuche de carga',
     cat: 'Audio', cond: 'Nuevo — caja abierta', availability: 'limitada',
     delivery: ['express'],
@@ -47,7 +60,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor US-02', url: '', note: '2 unidades' }
   },
   {
-    id: 'jbl-charge-5', slug: 'jbl-charge-5', brand: 'JBL',
+    id: 'jbl-charge-5',
+    subcat: 'Parlantes', slug: 'jbl-charge-5', brand: 'JBL',
     title: 'Charge 5', sub: 'Parlante portátil de 40 W',
     cat: 'Audio', cond: 'Como nuevo — sin uso', availability: 'bajo-pedido',
     delivery: ['smart'],
@@ -57,7 +71,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor ES-01', url: '' }
   },
   {
-    id: 'nike-air-max-90', slug: 'nike-air-max-90', brand: 'Nike',
+    id: 'nike-air-max-90',
+    subcat: 'Sneakers', slug: 'nike-air-max-90', brand: 'Nike',
     title: 'Air Max 90', sub: 'Talla 9.5 US · blanco / rojo',
     cat: 'Calzado', cond: 'Nuevo — sin caja original', availability: 'bajo-pedido',
     delivery: ['express', 'smart'],
@@ -67,7 +82,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor US-03', url: '' }
   },
   {
-    id: 'nike-pegasus-39', slug: 'nike-pegasus-39', brand: 'Nike',
+    id: 'nike-pegasus-39',
+    subcat: 'Deportivos', slug: 'nike-pegasus-39', brand: 'Nike',
     title: 'Zoom Pegasus 39', sub: 'Talla 10 US · rojo',
     cat: 'Calzado', cond: 'Usado — excelente estado', availability: 'limitada',
     delivery: ['smart'],
@@ -77,7 +93,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor UK-01', url: '' }
   },
   {
-    id: 'apple-watch-se', slug: 'apple-watch-se', brand: 'Apple',
+    id: 'apple-watch-se',
+    subcat: 'Smartwatch', slug: 'apple-watch-se', brand: 'Apple',
     title: 'Watch SE 44 mm', sub: 'GPS · correa blanca',
     cat: 'Relojes', cond: 'Como nuevo — sin uso', availability: 'bajo-pedido',
     delivery: ['express'],
@@ -87,7 +104,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor US-04', url: '' }
   },
   {
-    id: 'cronografo-suizo', slug: 'cronografo-suizo', brand: 'Vintage',
+    id: 'cronografo-suizo',
+    subcat: 'Clásicos', slug: 'cronografo-suizo', brand: 'Vintage',
     title: 'Cronógrafo suizo', sub: 'Acero, correa de cuero',
     cat: 'Relojes', cond: 'Usado — excelente estado', availability: 'bajo-pedido',
     delivery: ['express', 'smart'],
@@ -97,7 +115,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor CH-01', url: '' }
   },
   {
-    id: 'sony-a6400', slug: 'sony-a6400', brand: 'Sony',
+    id: 'sony-a6400',
+    subcat: 'Cámaras', slug: 'sony-a6400', brand: 'Sony',
     title: 'Alpha a6400', sub: 'Cuerpo + lente 16-50 mm',
     cat: 'Fotografía', cond: 'Usado — excelente estado', availability: 'limitada',
     delivery: ['express'],
@@ -107,7 +126,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor JP-01', url: '' }
   },
   {
-    id: 'polaroid-now-plus', slug: 'polaroid-now-plus', brand: 'Polaroid',
+    id: 'polaroid-now-plus',
+    subcat: 'Instantáneas', slug: 'polaroid-now-plus', brand: 'Polaroid',
     title: 'Now+', sub: 'Cámara instantánea',
     cat: 'Fotografía', cond: 'Nuevo — sellado', availability: 'bajo-pedido',
     delivery: ['smart'],
@@ -117,7 +137,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor DE-01', url: '' }
   },
   {
-    id: 'rayban-round', slug: 'rayban-round', brand: 'Ray-Ban',
+    id: 'rayban-round',
+    subcat: 'Gafas', slug: 'rayban-round', brand: 'Ray-Ban',
     title: 'Round Metal', sub: 'Oro · lente G-15',
     cat: 'Moda', cond: 'Nuevo — con estuche', availability: 'bajo-pedido',
     delivery: ['express', 'smart'],
@@ -127,7 +148,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor IT-01', url: '' }
   },
   {
-    id: 'levis-501', slug: 'levis-501', brand: "Levi's",
+    id: 'levis-501',
+    subcat: 'Denim', slug: 'levis-501', brand: "Levi's",
     title: '501 vintage', sub: 'W32 L32 · azul medio',
     cat: 'Moda', cond: 'Usado — buen estado', availability: 'limitada',
     delivery: ['smart'],
@@ -137,7 +159,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor US-05', url: '' }
   },
   {
-    id: 'fjallraven-kanken', slug: 'fjallraven-kanken', brand: 'Fjällräven',
+    id: 'fjallraven-kanken',
+    subcat: 'Bolsos', slug: 'fjallraven-kanken', brand: 'Fjällräven',
     title: 'Kånken 16 L', sub: 'Azul marino',
     cat: 'Moda', cond: 'Como nuevo — sin uso', availability: 'bajo-pedido',
     delivery: ['express', 'smart'],
@@ -147,7 +170,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor SE-01', url: '' }
   },
   {
-    id: 'nintendo-switch-oled', slug: 'nintendo-switch-oled', brand: 'Nintendo',
+    id: 'nintendo-switch-oled',
+    subcat: 'Consolas', slug: 'nintendo-switch-oled', brand: 'Nintendo',
     title: 'Switch OLED', sub: 'Blanco · 64 GB',
     cat: 'Tecnología', cond: 'Como nuevo — sin uso', availability: 'limitada',
     delivery: ['express'],
@@ -157,7 +181,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor US-06', url: '' }
   },
   {
-    id: 'dualsense-ps5', slug: 'dualsense-ps5', brand: 'Sony',
+    id: 'dualsense-ps5',
+    subcat: 'Periféricos', slug: 'dualsense-ps5', brand: 'Sony',
     title: 'DualSense', sub: 'Blanco · mando original',
     cat: 'Tecnología', cond: 'Nuevo — sellado', availability: 'bajo-pedido',
     delivery: ['smart'],
@@ -167,7 +192,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor US-07', url: '' }
   },
   {
-    id: 'dji-mini-3', slug: 'dji-mini-3', brand: 'DJI',
+    id: 'dji-mini-3',
+    subcat: 'Drones', slug: 'dji-mini-3', brand: 'DJI',
     title: 'Mini 3', sub: 'Dron con cámara 4K HDR',
     cat: 'Tecnología', cond: 'Como nuevo — sin uso', availability: 'bajo-pedido',
     delivery: ['express'],
@@ -177,7 +203,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor US-08', url: '' }
   },
   {
-    id: 'apple-magic-keyboard', slug: 'apple-magic-keyboard', brand: 'Apple',
+    id: 'apple-magic-keyboard',
+    subcat: 'Periféricos', slug: 'apple-magic-keyboard', brand: 'Apple',
     title: 'Magic Keyboard', sub: 'Blanco · con teclado numérico',
     cat: 'Tecnología', cond: 'Como nuevo — sin uso', availability: 'bajo-pedido',
     delivery: ['smart'],
@@ -187,7 +214,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor US-09', url: '' }
   },
   {
-    id: 'dyson-supersonic', slug: 'dyson-supersonic', brand: 'Dyson',
+    id: 'dyson-supersonic',
+    subcat: 'Cuidado personal', slug: 'dyson-supersonic', brand: 'Dyson',
     title: 'Supersonic', sub: 'Secador con accesorios',
     cat: 'Hogar', cond: 'Reacondicionado oficial', availability: 'bajo-pedido',
     delivery: ['express'],
@@ -197,7 +225,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor UK-02', url: '' }
   },
   {
-    id: 'lego-classic-11717', slug: 'lego-classic-11717', brand: 'LEGO',
+    id: 'lego-classic-11717',
+    subcat: 'Bloques', slug: 'lego-classic-11717', brand: 'LEGO',
     title: 'Classic 11717', sub: '1.500 piezas · caja sellada',
     cat: 'Coleccionables', cond: 'Nuevo — sellado', availability: 'bajo-pedido',
     delivery: ['smart'],
@@ -207,7 +236,8 @@ ML.PRODUCTS = [
     supplier: { name: 'Proveedor DE-02', url: '' }
   },
   {
-    id: 'vinilos-jazz', slug: 'vinilos-jazz', brand: 'Varios',
+    id: 'vinilos-jazz',
+    subcat: 'Vintage', slug: 'vinilos-jazz', brand: 'Varios',
     title: 'Lote de vinilos jazz', sub: '10 LP · años 60–70',
     cat: 'Coleccionables', cond: 'Usado — buen estado', availability: 'limitada',
     delivery: ['smart'],

@@ -769,6 +769,7 @@
       set('title', prod.title);
       set('brand', prod.brand);
       set('cat', prod.cat);
+      set('subcat', prod.subcat || '');
       set('cond', prod.cond || '');
       set('availability', prod.availability || 'bajo-pedido');
       set('cost', prod.cost || '');
@@ -1227,6 +1228,7 @@
         images: (ML._gallery || []).slice(),
         sub: String(fd.get('sub') || '').trim() || 'Producto seleccionado',
         cat: String(fd.get('cat') || 'Tecnología'),
+        subcat: String(fd.get('subcat') || '').trim(),
         cond: String(fd.get('cond') || 'Como nuevo — sin uso'),
         availability: String(fd.get('availability') || 'bajo-pedido'),
         delivery: delivery.length ? delivery : ['express'],
@@ -1244,7 +1246,7 @@
         const btn = form.querySelector('button[type=submit]');
         if (btn) btn.disabled = true;
         const upd = await ML.SB.updateProduct(editing, {
-          brand: brand, title: title, subtitle: product.sub, category: product.cat,
+          brand: brand, title: title, subtitle: product.sub, category: product.cat, subcategory: product.subcat || null,
           condition: product.cond, availability: product.availability,
           price_usd: price, image_url: product.img, specs: product.specs, deliveries: product.delivery
         });
