@@ -1,10 +1,10 @@
-﻿/* =========================================================
+/* =========================================================
    TRAEVOO — backup lógico de la base
    Uso: node supabase/backup.mjs
    Genera backups/traevoo-AAAAMMDD-HHmm.json con todas las
    tablas públicas + copia del esquema.
    ========================================================= */
-import { readFile, writeFile, mkdir, cp } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, cp, readdir, unlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import pg from 'pg';
@@ -60,6 +60,12 @@ async function main() {
   console.log(`backup ${name} · ${kb} KB`);
   console.log('  ' + Object.entries(data.meta.tables).map(([k, v]) => `${k}=${v}`).join('  '));
   console.log('  ruta: ' + join(dir, name));
+
+  // conserva los últimos 30 backups
+  const files = (await readdir(dir)).filter((f) => /^traevoo-\d{8}-\d{4}\.json$/.test(f)).sort();
+  const extra = files.slice(0, Math.max(0, files.length - 30));
+  for (const f of extra) await unlink(join(dir, f));
+  if (extra.length) console.log(`  rotación: ${extra.length} backup(s) antiguos eliminados`);
 }
 
 main().catch((e) => { console.error('ERROR:', e.message); process.exit(1); });

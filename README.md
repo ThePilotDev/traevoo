@@ -234,7 +234,9 @@ node supabase/db.mjs seed       # 19 productos desde data.js
 | Staging | https://traevoo-staging.pages.dev | `npm run build:staging` | `noindex` + badge |
 | Local | http://localhost:4173 | `npm run dev` | `noindex` |
 
-`env.js` define el entorno en tiempo de ejecución. La fuente son `env/production.js`, `env/staging.js` y `env.js` (local). En Cloudflare hay dos proyectos Pages: `traevoo` y `traevoo-staging`. **La base de datos todavía es compartida**: para separarla de verdad hay que crear un segundo proyecto en Supabase y cambiar la URL en `env/staging.js`.
+`env.js` define el entorno en tiempo de ejecución. La fuente son `env/production.js`, `env/staging.js` y `env.js` (local). En Cloudflare hay dos proyectos Pages: `traevoo` y `traevoo-staging`.
+
+**Bases de datos separadas:** producción usa `kvaltsoikkxmcgfrprfv` (us-east-2) y staging usa `hkeaninenwvaqiyjmzfo` (us-west-2), cada una con su esquema, sus 19 productos y sus políticas. Los usuarios y pedidos de una no existen en la otra.
 
 ### Backups
 
@@ -246,7 +248,9 @@ node supabase/restore.mjs --file=…               # restaura en producción (tr
 
 - El backup incluye todas las tablas públicas, el manifiesto de conteos y una copia de `schema.sql` / `ops.sql`.
 - Restaurar en un esquema temporal y comparar conteos es la prueba de restauración; si algo no cuadra, termina con código 1.
-- Automático: `.github/workflows/backup.yml` (diario 05:00 UTC, artefacto 30 días) y `pg_cron` para limpieza y reintentos.
+- Automático: tarea programada de Windows **"Traevoo Backup"** (diaria 05:00, este equipo) y `.github/workflows/backup.yml` como respaldo en la nube.
+  - La tarea local es la que corre hoy: `schtasks /Query /TN "Traevoo Backup"`. Guarda en `backups/` y rota a 30 archivos.
+  - GitHub Actions **no arranca jobs en esta cuenta** (hasta un `echo` da `startup_failure`), así que ese workflow queda listo pero inactivo hasta habilitar Actions/billing o hacer el repo público.
 - Última prueba local: 19 productos y 19 costos restaurados, conteos idénticos.
 
 ### Storage
