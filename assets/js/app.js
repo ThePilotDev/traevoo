@@ -128,7 +128,7 @@
       name: String(fd.get('name') || '').trim(),
       cedula: String(fd.get('cedula') || '').trim().toUpperCase().replace(/\s+/g, ''),
       phone: String(fd.get('phone') || '').trim(),
-      carrier: String(fd.get('carrier') || ''),
+      carrier: 'zoom',
       state: String(fd.get('state') || ''),
       city: String(fd.get('city') || ''),
       branch_id: String(fd.get('branch_id') || ''),
@@ -152,7 +152,6 @@
   }
 
   const STATES = ['Amazonas', 'Anzoátegui', 'Apure', 'Aragua', 'Barinas', 'Bolívar', 'Carabobo', 'Cojedes', 'Delta Amacuro', 'Distrito Capital', 'Falcón', 'Guárico', 'La Guaira', 'Lara', 'Mérida', 'Miranda', 'Monagas', 'Nueva Esparta', 'Portuguesa', 'Sucre', 'Táchira', 'Trujillo', 'Yaracuy', 'Zulia'];
-  const CARRIERS = [['tealca', 'Tealca'], ['mrw', 'MRW'], ['zoom', 'Zoom']];
   const GUARD_KEY = 'traevoo.auth.guard';
 
 
@@ -221,18 +220,15 @@
           '<label class="field"><span>Cédula</span><input name="cedula" required placeholder="V-12345678" autocomplete="off"></label>' +
           '<label class="field"><span>Teléfono</span><input name="phone" required autocomplete="tel" placeholder="0414 123 4567"></label>' +
           '<label class="field field--full"><span>Correo</span><input type="email" name="email" required autocomplete="email" placeholder="tu@correo.com"></label>' +
-          '<label class="field field--full"><span>Contraseña</span><input type="password" name="pass" required minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="new-password"></label>' +
+          '<label class="field field--full"><span>Contraseña</span><input type="password" name="pass" required minlength="6" placeholder="Mínimo 6 caracteres" autocomplete="new-password"></label>' +
         '</div>' +
-        '<span class="auth-sep">¿Dónde quieres recibir?</span>' +
+        '<span class="auth-sep">¿En qué oficina de Zoom retiras?</span>' +
         '<div class="field-grid">' +
-          '<label class="field"><span>Agencia</span><select name="carrier" id="regCarrier">' +
-            CARRIERS.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('') +
-          '</select></label>' +
-          '<label class="field"><span>Estado</span><select name="state" id="regState">' +
+          '<label class="field field--full"><span>Estado</span><select name="state" id="regState">' +
             STATES.map(function (s) { return '<option>' + s + '</option>'; }).join('') +
           '</select></label>' +
           '<label class="field field--full"><span>Ciudad</span><select name="city" id="regCity"></select></label>' +
-          '<label class="field field--full"><span>Agencia de retiro</span><select name="branch_id" id="regBranch"></select></label>' +
+          '<label class="field field--full"><span>Oficina Zoom</span><select name="branch_id" id="regBranch"></select></label>' +
         '</div>' +
         '<p class="hint" id="regBranchNote" hidden></p>' +
         '<label class="check"><input type="checkbox" name="terms" required><span>Acepto los <a href="#/legal#terminos" target="_blank">términos</a> y la <a href="#/legal#privacidad" target="_blank">política de privacidad</a>.</span></label>' +
@@ -256,8 +252,8 @@
     return '<div class="auth-panel" data-panel="reset" hidden>' +
       '<form data-form="auth" data-mode="reset">' +
         '<p class="auth-copy">Crea una contraseña nueva para tu cuenta.</p>' +
-        '<label class="field"><span>Contraseña nueva</span><input type="password" name="pass" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>' +
-        '<label class="field"><span>Repite la contraseña</span><input type="password" name="pass2" required minlength="8" autocomplete="new-password" placeholder="Otra vez"></label>' +
+        '<label class="field"><span>Contraseña nueva</span><input type="password" name="pass" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></label>' +
+        '<label class="field"><span>Repite la contraseña</span><input type="password" name="pass2" required minlength="6" autocomplete="new-password" placeholder="Otra vez"></label>' +
         '<button class="btn btn--primary btn--block" type="submit">Guardar contraseña</button>' +
       '</form>' +
     '</div>';
@@ -295,7 +291,7 @@
   }
 
   async function mountRegister(root) {
-    const carrier = $('#regCarrier', root);
+    const carrier = { value: 'zoom' };
     const state = $('#regState', root);
     const city = $('#regCity', root);
     const branch = $('#regBranch', root);
@@ -321,9 +317,10 @@
       let st = state.value;
       let cities = citiesFor(car, st);
       if (!cities.length) {
-        const alt = all.filter(function (b) { return b.carrier === car; })
+        const statesWith = all.filter(function (b) { return b.carrier === car; })
           .map(function (b) { return b.state; })
-          .filter(function (v, i, a) { return a.indexOf(v) === i; })[0];
+          .filter(function (v, i, a) { return a.indexOf(v) === i; });
+        const alt = statesWith.indexOf('Distrito Capital') > -1 ? 'Distrito Capital' : statesWith[0];
         if (alt && alt !== st) { state.value = alt; st = alt; cities = citiesFor(car, st); }
       }
       city.innerHTML = cities.length
@@ -351,7 +348,6 @@
       }
     }
 
-    carrier.addEventListener('change', fillCities);
     state.addEventListener('change', fillCities);
     city.addEventListener('change', fillBranches);
     fillCities();
@@ -859,14 +855,11 @@
           '<div class="field-grid">' +
             '<label class="field"><span>Cédula</span><input name="cedula" required value="' + ML.esc(prof.cedula || '') + '" placeholder="V-12345678"></label>' +
             '<label class="field"><span>Teléfono</span><input name="phone" required value="' + ML.esc(prof.phone || '') + '" placeholder="0414 123 4567"></label>' +
-            '<label class="field"><span>Agencia</span><select name="carrier">' +
-              opt([['tealca', 'Tealca'], ['mrw', 'MRW'], ['zoom', 'Zoom']], prof.carrier || 'tealca') +
-            '</select></label>' +
-            '<label class="field"><span>Estado</span><select name="state">' +
+            '<label class="field field--full"><span>Estado</span><select name="state">' +
               opt(STATES.map(function (s) { return [s, s]; }), prof.state || 'Distrito Capital') +
             '</select></label>' +
             '<label class="field field--full"><span>Ciudad</span><select name="city"></select></label>' +
-            '<label class="field field--full"><span>Agencia de retiro</span><select name="branch_id"></select></label>' +
+            '<label class="field field--full"><span>Oficina Zoom</span><select name="branch_id"></select></label>' +
           '</div>' +
           '<p class="hint" data-branch-note hidden></p>' +
           '<label class="check"><input type="checkbox" name="terms" ' + (prof.terms_accepted_at ? 'checked' : '') + ' required><span>Acepto los <a href="#/legal#terminos" target="_blank">términos</a> y la <a href="#/legal#privacidad" target="_blank">privacidad</a>.</span></label>' +
@@ -881,7 +874,7 @@
   async function mountCompleteProfile(root) {
     const form = $('[data-form=complete]', root);
     if (!form) return;
-    const carrier = form.querySelector('[name=carrier]');
+    const carrier = { value: 'zoom' };
     const state = form.querySelector('[name=state]');
     const city = form.querySelector('[name=city]');
     const branch = form.querySelector('[name=branch_id]');
@@ -908,13 +901,13 @@
     function fillCities() {
       let cities = citiesFor(carrier.value, state.value);
       if (!cities.length) {
-        const alt = all.filter(function (b) { return b.carrier === carrier.value; }).map(function (b) { return b.state; })[0];
+        const statesWith = all.filter(function (b) { return b.carrier === carrier.value; }).map(function (b) { return b.state; });
+        const alt = statesWith.indexOf('Distrito Capital') > -1 ? 'Distrito Capital' : statesWith[0];
         if (alt && alt !== state.value) { state.value = alt; cities = citiesFor(carrier.value, state.value); }
       }
       city.innerHTML = cities.length ? cities.map(function (c) { return '<option>' + c + '</option>'; }).join('') : '<option value="">Por confirmar</option>';
       fillBranches();
     }
-    carrier.addEventListener('change', fillCities);
     state.addEventListener('change', fillCities);
     city.addEventListener('change', fillBranches);
     fillCities();

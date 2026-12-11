@@ -230,7 +230,7 @@ node supabase/db.mjs seed       # 19 productos desde data.js
 
 | Paso | Cómo funciona |
 |---|---|
-| Registro | Correo + contraseña, nombre, cédula, teléfono, agencia (MRW/Zoom/Tealca), estado, ciudad y agencia de retiro; términos obligatorios |
+| Registro | Correo + contraseña, nombre, cédula, teléfono, estado, ciudad y oficina de Zoom; términos obligatorios |
 | Verificación | Supabase envía el correo; la app muestra «revisa tu correo» con opción de reenviar |
 | Google | OAuth real; al volver se abre **Completar perfil** para pedir cédula, teléfono y agencia |
 | Recuperación | Enlace por correo → la app abre el formulario de contraseña nueva |
@@ -266,9 +266,17 @@ El panel `#/admin` responde «Acceso restringido» si el usuario no tiene rol `a
 
 ### Agencias
 
-`public.branches` guarda el directorio: transportista, estado, ciudad, nombre, dirección y teléfono. Vienen cargadas 14 agencias de Caracas y Petare (Tealca, MRW y Zoom) desde sus directorios públicos. El formulario filtra por transportista → estado → ciudad → agencia.
+Solo **Zoom**. `public.branches` guarda el directorio completo: 267 oficinas Zoom en 21 estados (54 en Caracas). El formulario filtra estado → ciudad → oficina y arranca en Distrito Capital. La fuente está en `supabase/data/zoom-todas.csv`.
 
-Si una ciudad no tiene agencias cargadas, el registro queda como «Por confirmar al despachar» en vez de inventar una oficina. Para completar el directorio hay que importar el resto (pendiente: importador CSV en el panel).
+Para actualizarlo, edita `supabase/data/zoom-todas.csv` (columnas `estado;ciudad;nombre;direccion`) y ejecuta:
+
+```bash
+node supabase/import-branches.mjs zoom.csv --replace
+```
+
+Acepta también `carrier,state,city,name,address,phone`. Sin `--replace` suma sin borrar.
+
+Si una ciudad no tiene oficinas cargadas, el registro queda «Por confirmar al despachar» en vez de inventar una dirección.
 
 ### Seguridad
 

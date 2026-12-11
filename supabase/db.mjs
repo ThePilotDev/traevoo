@@ -64,6 +64,12 @@ async function runAuth() {
   console.log('perfiles, roles y agencias aplicados');
 }
 
+async function runZoom() {
+  const sql = await readFile(join(__dirname, 'zoom.sql'), 'utf8');
+  await client.query(sql);
+  console.log('directorio actualizado a solo Zoom');
+}
+
 async function runBranches() {
   const sql = await readFile(join(__dirname, 'branches.sql'), 'utf8');
   await client.query(sql);
@@ -114,6 +120,7 @@ async function main() {
     else if (cmd === 'ops') await runOps();
     else if (cmd === 'auth') await runAuth();
     else if (cmd === 'branches') await runBranches();
+    else if (cmd === 'zoom') await runZoom();
     else if (cmd === 'seed') await runSeed();
     else if (cmd === 'reset') {
       await client.query('drop table if exists public.favorites, public.orders, public.requests, public.newsletter, public.profiles, public.supplier_costs, public.products, public.admins cascade;');
