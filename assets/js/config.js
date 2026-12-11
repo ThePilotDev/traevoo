@@ -27,15 +27,21 @@ ML.CONFIG = {
   // spread: ajuste que cubre TU costo real de comprar divisas.
   // OJO: hoy el euro paralelo está ~15,7% arriba del BCV. Si el spread no
   // cubre esa brecha, pierdes dinero en cada venta.
+  // Precio base en USD al nivel USDT. La brecha entre USDT y BCV se
+  // convierte en descuento para quien paga en divisas, redondeada a 5.
   fx: {
-    source: 'oficial',
-    spread: 0.15,
-    fallbackEur: 1021.45,
-    fallbackUsd: 938.40,
-    ttlMs: 6 * 60 * 60 * 1000,
-    endpointEur: 'https://ve.dolarapi.com/v1/euros',
-    endpointUsd: 'https://ve.dolarapi.com/v1/dolares'
+    endpointUsd: 'https://ve.dolarapi.com/v1/dolares',
+    ttlMs: 3 * 60 * 60 * 1000,
+    rounding: 5,
+    minDiscount: 5,
+    maxDiscount: 35,
+    fallback: { bcv: 939.32, usdt: 1091.88 }
   },
+
+  // ---- Precios y moneda ------------------------------------------------
+  currency: { code: 'USD', symbol: 'US$', decimals: 0 },
+
+  margin: 0.10,
 
   // ---- Entregas Traevoo (EUR) -----------------------------------------
   delivery: {

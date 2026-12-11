@@ -47,10 +47,10 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function fmtEUR(n, withSymbol) {
+  function fmtUSD(n, withSymbol) {
     const v = Number(n) || 0;
     const str = Number.isInteger(v) ? nf0.format(v) : nf2.format(v);
-    return (withSymbol === false ? '' : '€') + str;
+    return (withSymbol === false ? '' : (ML.CONFIG.currency ? ML.CONFIG.currency.symbol + ' ' : 'US$ ')) + str;
   }
   function fmtBs(n, decimals) {
     const v = Number(n) || 0;
@@ -139,7 +139,8 @@
 
   ML.icon = icon;
   ML.esc = esc;
-  ML.fmtEUR = fmtEUR;
+  ML.fmtUSD = fmtUSD;
+  ML.fmtEUR = fmtUSD;
   ML.fmtBs = fmtBs;
   ML.fmtNum = fmtNum;
   ML.wa = waLink;

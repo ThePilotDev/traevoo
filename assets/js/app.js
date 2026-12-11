@@ -125,8 +125,8 @@
 
     const fr = $('#footRate');
     if (fr) {
-      fr.innerHTML = '<span>Tasa BCV</span><strong>' + ML.fmtRate(F.applied) + ' Bs/€</strong>' +
-        '<span>Oficial ' + ML.fmtRate(F.base) + ' + ' + Math.round(C.fx.spread * 100) + '%</span>' +
+      fr.innerHTML = '<span>Dólar USDT</span><strong>' + ML.fmtRate(F.applied) + ' Bs/US$</strong>' +
+        '<span>BCV ' + ML.fmtRate(F.base) + ' · -' + F.discount + '% en divisas</span>' +
         '<span>' + (F.rate && F.rate.stale ? 'tasa guardada' : 'actualizada ' + ML.dateLong(F.rate ? F.rate.at : Date.now())) + '</span>';
     }
   }
@@ -506,6 +506,39 @@
       if (t) t.textContent = tab === 'register' ? 'Crea tu cuenta' : 'Bienvenido de vuelta';
       return;
     }
+    if (a === 'ebay-import') {
+      e.preventDefault();
+      const input = $('#ebayUrl');
+      const msg = $('#ebayMsg');
+      const link = input ? String(input.value || '').trim() : '';
+      if (!link) { if (msg) { msg.hidden = false; msg.textContent = 'Pega el enlace del artículo.'; } return; }
+      el.disabled = true;
+      if (msg) { msg.hidden = false; msg.textContent = 'Consultando eBay…'; }
+      fetch('/api/ebay/lookup?url=' + encodeURIComponent(link))
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          const d = res.d || {};
+          if (!res.ok) {
+            if (msg) msg.textContent = (d.error || 'No se pudo importar') + (d.hint ? ' · ' + d.hint : '');
+            return;
+          }
+          const form = document.querySelector('[data-form=admin]');
+          if (!form) return;
+          const set = function (name, value) { const f = form.querySelector('[name=' + name + ']'); if (f) f.value = value; };
+          set('title', d.title || '');
+          set('brand', d.brand || 'eBay');
+          set('img', d.image || '');
+          set('cost', d.price || '');
+          set('margin', 10);
+          const cost = form.querySelector('[name=cost]');
+          if (cost) cost.dispatchEvent(new Event('input', { bubbles: true }));
+          if (msg) msg.textContent = 'Importado: ' + (d.title || '') + ' · ' + (d.currency || 'USD') + ' ' + (d.price || 0) + '. Revisa y guarda.';
+          ML.toast('Producto importado de eBay', 'ok');
+        })
+        .catch(function () { if (msg) msg.textContent = 'No se pudo consultar eBay.'; })
+        .finally(function () { el.disabled = false; });
+      return;
+    }
     if (a === 'auth-go') {
       e.preventDefault();
       openAuth(el.getAttribute('data-view'));
@@ -567,6 +600,7 @@
   document.addEventListener('change', function (e) {
     const t = e.target;
     if (t.name === 'delivery') { S.setDelivery(t.value); render(); return; }
+    if (t.name === 'pay') { S.setPay(t.value); render(); return; }
     if (t.getAttribute('data-action') === 'sort') {
       const { q } = parse();
       const base = t.getAttribute('data-base') || '#/tienda';

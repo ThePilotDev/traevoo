@@ -1,11 +1,12 @@
-﻿/* =========================================================
-   TRAEVOO — tasa euro ↔ bolívar
-   Fuente pública: ve.dolarapi.com (BCV y paralelo).
-   Cachea 6 h y cae a un valor de respaldo si no hay internet.
+/* =========================================================
+   TRAEVOO — precios en dólares y brecha USDT/BCV
+   El precio base está en USD al nivel USDT. Quien paga en
+   divisas recibe un descuento igual a la brecha BCV↔USDT,
+   redondeada hacia abajo al múltiplo de 5.
    ========================================================= */
 (function () {
   const CFG = ML.CONFIG.fx;
-  const KEY = 'traevoo.fx.v1';
+  const KEY = 'traevoo.fx.v2';
 
   const FX = {
     rate: null,
@@ -16,56 +17,72 @@
     _write(data) {
       try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
     },
-    _compose(base, at, stale) {
-      const applied = Math.round(base * (1 + CFG.spread) * 100) / 100;
+
+    _compose(bcv, usdt, at, stale) {
+      const b = Number(bcv) || 0;
+      const u = Number(usdt) || b;
+      const gap = b > 0 ? Math.max(0, (u - b) / b) : 0;
+      const step = CFG.rounding || 5;
+      let discount = Math.floor((gap * 100) / step) * step;
+      discount = Math.max(CFG.minDiscount || 0, Math.min(CFG.maxDiscount || 35, discount));
+      if (gap <= 0) discount = 0;
+
       this.rate = {
-        base: Math.round(base * 100) / 100,
-        applied,
-        spread: CFG.spread,
-        source: CFG.source,
+        bcv: Math.round(b * 100) / 100,
+        usdt: Math.round(u * 100) / 100,
+        gap: Math.round(gap * 1000) / 10,
+        discount: discount,
         at: at || new Date().toISOString(),
         stale: !!stale
       };
       return this.rate;
     },
 
-    /** Carga la tasa. Devuelve una promesa con el objeto rate. */
     async load(force) {
       const cached = this._read();
       if (cached && !force) {
         const fresh = Date.now() - new Date(cached.savedAt).getTime() < CFG.ttlMs;
-        this._compose(cached.base, cached.at, !fresh);
+        this._compose(cached.bcv, cached.usdt, cached.at, !fresh);
         if (fresh) return this.rate;
       }
       try {
         const ctrl = new AbortController();
         const t = setTimeout(() => ctrl.abort(), 7000);
-        const res = await fetch(CFG.endpointEur, { signal: ctrl.signal, headers: { accept: 'application/json' } });
+        const res = await fetch(CFG.endpointUsd, { signal: ctrl.signal, headers: { accept: 'application/json' } });
         clearTimeout(t);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const list = await res.json();
         const arr = Array.isArray(list) ? list : [list];
-        const pick = arr.find((x) => x.fuente === CFG.source) || arr[0];
-        const base = Number(pick && pick.promedio);
-        if (!base || isNaN(base)) throw new Error('sin dato');
-        const at = pick.fechaActualizacion || new Date().toISOString();
-        this._compose(base, at, false);
-        this._write({ base, at, savedAt: new Date().toISOString() });
+        const pick = (names) => {
+          for (const n of names) {
+            const hit = arr.find((x) => String(x.fuente || '').toLowerCase() === n);
+            if (hit && Number(hit.promedio)) return Number(hit.promedio);
+          }
+          return 0;
+        };
+        const bcv = pick(['oficial', 'bcv']);
+        const usdt = pick(['binance', 'paralelo', 'usdt', 'monitor']);
+        if (!bcv) throw new Error('sin BCV');
+        const at = (arr.find((x) => x.fuente === 'oficial') || {}).fechaActualizacion || new Date().toISOString();
+        this._compose(bcv, usdt || bcv, at, false);
+        this._write({ bcv: this.rate.bcv, usdt: this.rate.usdt, at: at, savedAt: new Date().toISOString() });
         return this.rate;
       } catch (e) {
-        if (cached && cached.base) {
-          this._compose(cached.base, cached.at, true);
-        } else {
-          this._compose(CFG.fallbackEur, new Date().toISOString(), true);
-        }
+        if (cached && cached.bcv) this._compose(cached.bcv, cached.usdt, cached.at, true);
+        else this._compose(CFG.fallback.bcv, CFG.fallback.usdt, new Date().toISOString(), true);
         return this.rate;
       }
     },
 
-    get applied() { return this.rate ? this.rate.applied : CFG.fallbackEur * (1 + CFG.spread); },
-    get base() { return this.rate ? this.rate.base : CFG.fallbackEur; },
+    get applied() { return this.rate ? this.rate.usdt : (CFG.fallback.usdt || CFG.fallback.bcv); },
+    get base() { return this.rate ? this.rate.bcv : CFG.fallback.bcv; },
+    get discount() { return this.rate ? this.rate.discount : 0; },
 
-    bs(eur) { return (Number(eur) || 0) * this.applied; },
+    /** Bolívares a la tasa USDT (el precio ya está al nivel USDT). */
+    bs(usd) { return (Number(usd) || 0) * this.applied; },
+
+    /** Lo que se paga en divisas, con el descuento de la brecha. */
+    net(usd) { return (Number(usd) || 0) * (1 - this.discount / 100); },
 
     dateLabel() {
       if (!this.rate) return '—';
@@ -75,11 +92,10 @@
     },
     shortLabel() {
       if (!this.rate) return '—';
-      return 'BCV ' + ML.fmtRate(this.rate.base) + ' + ' + Math.round(this.rate.spread * 100) + '%';
+      return 'BCV ' + ML.fmtRate(this.rate.bcv) + ' · USDT ' + ML.fmtRate(this.rate.usdt);
     }
   };
 
-  // Tasa de arranque: evita cualquier lectura nula antes de que responda la API.
-  FX._compose(CFG.fallbackEur, new Date().toISOString(), true);
+  FX._compose(CFG.fallback.bcv, CFG.fallback.usdt, new Date().toISOString(), true);
   ML.FX = FX;
 })();

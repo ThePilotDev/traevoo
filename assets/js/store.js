@@ -115,20 +115,27 @@
     totals() {
       const lines = this.cartLines();
       const subtotal = lines.reduce((a, l) => a + l.p.price * l.qty, 0);
-      const off = this.state.coupon ? subtotal * this.state.coupon.off : 0;
+      const couponOff = this.state.coupon ? subtotal * this.state.coupon.off : 0;
+      const pay = this.state.pay || 'pagomovil';
+      const usdPay = pay === 'zelle' || pay === 'binance';
+      const base = Math.max(0, subtotal - couponOff);
+      const payOff = usdPay ? base * (ML.FX.discount / 100) : 0;
+      const off = couponOff + payOff;
       const key = this.state.delivery || 'express';
       const def = ML.CONFIG.delivery[key] || ML.CONFIG.delivery.express;
       let shipping = def.price;
-      const free = key === 'express' && subtotal - off >= ML.CONFIG.freeDeliveryFrom;
+      const free = key === 'express' && base - payOff >= ML.CONFIG.freeDeliveryFrom;
       if (free) shipping = 0;
-      const total = Math.max(0, subtotal - off + shipping);
+      const total = Math.max(0, base - payOff + shipping);
       const rate = ML.FX.applied;
       return {
-        lines, subtotal, off, shipping, deliveryKey: key, free,
+        lines, subtotal, off, couponOff, payOff, pay, usdPay, discount: ML.FX.discount,
+        shipping, deliveryKey: key, free,
         total, rate, totalBs: total * rate, count: lines.reduce((a, l) => a + l.qty, 0),
         coupon: this.state.coupon
       };
     },
+    setPay(k) { this.state.pay = k; this.save(); },
 
     /* ---------- favoritos ---------- */
     isFav(id) { return (this.state.favs || []).indexOf(id) > -1; },

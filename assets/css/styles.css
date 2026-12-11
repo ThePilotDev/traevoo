@@ -964,3 +964,20 @@ ul, ol { margin: 0; }
 }
 
 .account-head__actions { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+
+/* descuento por pago en divisas */
+.card__off {
+  display: inline-block; margin-right: 4px; padding: 2px 5px; border-radius: 2px;
+  background: var(--accent); color: #fff; font: 500 9px/1.2 var(--f-mono); letter-spacing: .04em;
+  vertical-align: middle;
+}
+.pdp__off {
+  display: flex; align-items: center; gap: 6px; margin-top: 8px;
+  font-size: 11.5px; color: var(--accent-deep);
+}
+.pdp__off svg { width: 14px; height: 14px; }
+
+.ebay-import { border: 1px dashed var(--line); border-radius: 3px; padding: 12px; margin-bottom: 14px; background: var(--surface); }
+.ebay-import__row { display: flex; gap: 8px; }
+.ebay-import__row input { flex: 1; }
+.ebay-import .hint { margin-top: 8px; }

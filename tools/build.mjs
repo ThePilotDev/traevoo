@@ -38,6 +38,11 @@ async function main() {
   }
   await cp(join(root, 'brand', 'icons'), join(dist, 'brand', 'icons'), { recursive: true });
 
+  // Cloudflare Pages Functions (API)
+  if (existsSync(join(root, 'functions'))) {
+    await cp(join(root, 'functions'), join(dist, 'functions'), { recursive: true });
+  }
+
   // entorno
   await cp(join(root, 'env', envName + '.js'), join(dist, 'env.js'));
 

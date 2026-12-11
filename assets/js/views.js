@@ -7,7 +7,7 @@
   const F = ML.FX;
   const ico = ML.icon;
   const esc = ML.esc;
-  const eur = ML.fmtEUR;
+  const usd = ML.fmtUSD;
   const bs = ML.fmtBs;
   const rate = ML.fmtRate;
 
@@ -35,8 +35,9 @@
         '<h3><a href="#/p/' + p.slug + '">' + esc(p.title) + '</a></h3>' +
         '<p class="card__meta">' + esc(p.cond) + ' <i>·</i> ' + SHORT[p.availability] + '</p>' +
         '<div class="card__price">' +
-          '<span class="card__eur">' + eur(p.price) + '</span>' +
-          (showRef && p.compare ? '<span class="card__ref">Ref. ' + eur(p.compare) + '</span>' : '') +
+          '<span class="card__off">-' + F.discount + '%</span>' +
+          '<span class="card__eur">' + usd(p.price) + '</span>' +
+          (showRef && p.compare ? '<span class="card__ref">Ref. ' + usd(p.compare) + '</span>' : '') +
           '<span class="card__bs">' + bs(F.bs(p.price)) + '</span>' +
         '</div>' +
         '<p class="card__deliv">' + delivText(p) + '</p>' +
@@ -106,7 +107,7 @@
           '</div>' +
           '<div class="hero__media">' +
             '<figure class="hero__shot hero__shot--a"><a href="#/p/' + heroA.slug + '"><img src="' + heroA.img + '" alt="' + esc(heroA.brand + ' ' + heroA.title) + '"></a>' +
-              '<figcaption><span>' + esc(heroA.brand + ' ' + heroA.title) + '</span><span>' + eur(heroA.price) + '</span></figcaption></figure>' +
+              '<figcaption><span>' + esc(heroA.brand + ' ' + heroA.title) + '</span><span>' + usd(heroA.price) + '</span></figcaption></figure>' +
             '<figure class="hero__shot hero__shot--b"><a href="#/p/' + heroB.slug + '"><img src="' + heroB.img + '" alt="' + esc(heroB.brand + ' ' + heroB.title) + '"></a></figure>' +
             '<figure class="hero__shot hero__shot--c"><a href="#/p/' + heroC.slug + '"><img src="' + heroC.img + '" alt="' + esc(heroC.brand + ' ' + heroC.title) + '"></a></figure>' +
           '</div>' +
@@ -346,15 +347,16 @@
             '<div class="pdp__status"><span class="dot-tone dot-tone--' + a.tone + '"></span>' + a.label + '<i>·</i>' + esc(p.cond) + '</div>' +
 
             '<div class="pdp__price">' +
-              '<div class="pdp__price-row"><span class="pdp__eur">' + eur(p.price) + '</span>' + (p.compare ? '<span class="pdp__ref">Ref. ' + eur(p.compare) + '</span>' : '') + '</div>' +
+              '<div class="pdp__price-row"><span class="pdp__eur">' + usd(p.price) + '</span>' + (p.compare ? '<span class="pdp__ref">Ref. ' + usd(p.compare) + '</span>' : '') + '</div>' +
               '<div class="pdp__bs">' + bs(F.bs(p.price)) + '</div>' +
-              '<div class="pdp__rate">' + ico('tag') + ' Tasa BCV del ' + ML.dateLong(F.rate ? F.rate.at : Date.now()) + ' · ' + rate(F.applied) + ' Bs/€' + (p.compare ? ' · Referencia del fabricante: ' + eur(p.compare) : '') + '</div>' +
+              '<div class="pdp__off">' + ico('tag') + ' Pagando en divisas: <strong>-' + F.discount + '%</strong> · ' + usd(F.net(p.price)) + '</div>' +
+              '<div class="pdp__rate">' + ico('tag') + ' Tasa USDT del ' + ML.dateLong(F.rate ? F.rate.at : Date.now()) + ' · ' + rate(F.applied) + ' Bs/US$' + (p.compare ? ' · Referencia del fabricante: ' + usd(p.compare) : '') + '</div>' +
             '</div>' +
 
             '<div class="pdp__deliv">' +
               delivs.map((k) => {
                 const d = C.delivery[k];
-                return '<div class="deliv-opt"><span class="deliv-opt__ic">' + ico(d.icon) + '</span><span class="deliv-opt__body"><strong>' + d.label + '</strong><small>' + d.days + ' · ' + eur(d.price) + '</small></span></div>';
+                return '<div class="deliv-opt"><span class="deliv-opt__ic">' + ico(d.icon) + '</span><span class="deliv-opt__body"><strong>' + d.label + '</strong><small>' + d.days + ' · ' + usd(d.price) + '</small></span></div>';
               }).join('') +
               (now ? '<div class="deliv-opt is-off"><span class="deliv-opt__ic">' + ico(now.icon) + '</span><span class="deliv-opt__body"><strong>' + now.label + '</strong><small>Próximamente · inventario en Venezuela</small></span></div>' : '') +
             '</div>' +
@@ -387,7 +389,7 @@
         '<section class="section">' + secHead('—', 'También te puede gustar', '#/tienda', 'Ver todo') + grid(related) + '</section>' +
       '</div>' +
       (soldout ? '' :
-        '<div class="buybar"><div class="buybar__info"><span>' + esc(p.brand + ' ' + p.title) + '</span><strong>' + eur(p.price) + ' · ' + bs(F.bs(p.price)) + '</strong></div><button class="btn btn--primary" data-action="add" data-id="' + p.id + '">Añadir</button></div>');
+        '<div class="buybar"><div class="buybar__info"><span>' + esc(p.brand + ' ' + p.title) + '</span><strong>' + usd(p.price) + ' · ' + bs(F.bs(p.price)) + '</strong></div><button class="btn btn--primary" data-action="add" data-id="' + p.id + '">Añadir</button></div>');
 
     function mount() {
       const g = document.getElementById('gallery');
@@ -451,7 +453,7 @@
                   '</div>' +
                 '</div>' +
                 '<div class="cart-line__end">' +
-                  '<strong>' + eur(l.p.price * l.qty) + '</strong>' +
+                  '<strong>' + usd(l.p.price * l.qty) + '</strong>' +
                   '<span class="mono">' + bs(F.bs(l.p.price * l.qty)) + '</span>' +
                   '<button class="cart-line__del" data-action="remove" data-id="' + l.p.id + '" aria-label="Quitar ' + esc(l.p.title) + '">' + ico('trash') + '</button>' +
                 '</div>' +
@@ -461,8 +463,9 @@
 
           '<aside class="summary">' +
             '<h2 class="summary__title">Resumen</h2>' +
-            '<div class="summary__row"><span>Subtotal</span><span>' + eur(t.subtotal) + '</span></div>' +
-            (t.off ? '<div class="summary__row summary__row--off"><span>Descuento ' + t.coupon.code + '</span><span>−' + eur(t.off) + '</span></div>' : '') +
+            '<div class="summary__row"><span>Subtotal</span><span>' + usd(t.subtotal) + '</span></div>' +
+            (t.couponOff ? '<div class="summary__row summary__row--off"><span>Descuento ' + t.coupon.code + '</span><span>−' + usd(t.couponOff) + '</span></div>' : '') +
+          (t.payOff ? '<div class="summary__row summary__row--off"><span>Pago en divisas −' + t.discount + '%</span><span>−' + usd(t.payOff) + '</span></div>' : '') +
 
             '<div class="summary__block">' +
               '<span class="eyebrow">Entrega</span>' +
@@ -475,10 +478,10 @@
                 return '<label class="ship-opt"><input type="radio" name="delivery" value="' + k + '"' + (t.deliveryKey === k ? ' checked' : '') + '>' +
                   '<span class="ship-opt__ic">' + ico(d.icon) + '</span>' +
                   '<span class="ship-opt__body"><strong>' + d.label + '</strong><small>' + d.days + '</small></span>' +
-                  '<span class="ship-opt__price">' + (free ? 'Gratis' : d.price ? eur(d.price) : '—') + '</span>' +
+                  '<span class="ship-opt__price">' + (free ? 'Gratis' : d.price ? usd(d.price) : '—') + '</span>' +
                 '</label>';
               }).join('') +
-              '<p class="hint">' + ico('bolt') + ' Express gratis desde ' + eur(C.freeDeliveryFrom) + '.</p>' +
+              '<p class="hint">' + ico('bolt') + ' Express gratis desde ' + usd(C.freeDeliveryFrom) + '.</p>' +
             '</div>' +
 
             '<div class="summary__block">' +
@@ -488,9 +491,9 @@
             '</div>' +
 
             '<div class="summary__total">' +
-              '<div><span>Total</span><strong>' + eur(t.total) + '</strong></div>' +
+              '<div><span>Total</span><strong>' + usd(t.total) + '</strong></div>' +
               '<div class="summary__bs">' + bs(t.totalBs, true) + '</div>' +
-              '<small>Tasa BCV del ' + ML.dateLong(F.rate ? F.rate.at : Date.now()) + ' · ' + rate(t.rate) + ' Bs/€</small>' +
+              '<small>Tasa USDT del ' + ML.dateLong(F.rate ? F.rate.at : Date.now()) + ' · ' + rate(t.rate) + ' Bs/US$</small>' +
             '</div>' +
             '<a class="btn btn--primary btn--block" href="#/checkout">Continuar al pago ' + ico('arrow') + '</a>' +
             '<p class="summary__note">' + ico('lock') + ' Bloqueamos el precio 20 minutos. Confirmamos disponibilidad antes de procesar el pago.</p>' +
@@ -551,16 +554,16 @@
                 return '<label class="ship-opt ship-opt--wide"><input type="radio" name="delivery" value="' + k + '"' + (t.deliveryKey === k ? ' checked' : '') + '>' +
                   '<span class="ship-opt__ic">' + ico(d.icon) + '</span>' +
                   '<span class="ship-opt__body"><strong>' + d.label + ' · ' + d.days + '</strong><small>' + d.note + '</small></span>' +
-                  '<span class="ship-opt__price">' + (free ? 'Gratis' : eur(d.price)) + '</span>' +
+                  '<span class="ship-opt__price">' + (free ? 'Gratis' : usd(d.price)) + '</span>' +
                 '</label>';
               }).join('') +
             '</section>' +
 
             '<section class="co-block">' +
               '<h2 class="co-title"><span>03</span> Pago</h2>' +
-              '<label class="pay-opt"><input type="radio" name="pay" value="pagomovil" checked><span class="pay-opt__body"><strong>Pago Móvil o transferencia en Bs</strong><small>Te damos banco, teléfono y cédula. Confirmas con el comprobante.</small></span><span class="pay-opt__tag">Bs</span></label>' +
-              '<label class="pay-opt"><input type="radio" name="pay" value="binance"><span class="pay-opt__body"><strong>Binance · USDT</strong><small>Para quienes ya tienen saldo en cripto.</small></span><span class="pay-opt__tag">USDT</span></label>' +
-              '<label class="pay-opt"><input type="radio" name="pay" value="zelle"><span class="pay-opt__body"><strong>Zelle · USD</strong><small>Desde un banco de Estados Unidos.</small></span><span class="pay-opt__tag">USD</span></label>' +
+              '<label class="pay-opt"><input type="radio" name="pay" value="pagomovil"' + (t.pay === 'pagomovil' ? ' checked' : '') + '><span class="pay-opt__body"><strong>Pago Móvil o transferencia en Bs</strong><small>Te damos banco, teléfono y cédula. Confirmas con el comprobante.</small></span><span class="pay-opt__tag">Bs</span></label>' +
+              '<label class="pay-opt"><input type="radio" name="pay" value="binance"' + (t.pay === 'binance' ? ' checked' : '') + '><span class="pay-opt__body"><strong>Binance · USDT</strong><small>Para quienes ya tienen saldo en cripto.</small></span><span class="pay-opt__tag">USDT</span></label>' +
+              '<label class="pay-opt"><input type="radio" name="pay" value="zelle"' + (t.pay === 'zelle' ? ' checked' : '') + '><span class="pay-opt__body"><strong>Zelle · USD</strong><small>Desde un banco de Estados Unidos.</small></span><span class="pay-opt__tag">USD</span></label>' +
               '<p class="co-note">' + ico('lock') + ' No pedimos datos de tarjeta. El pago se coordina por WhatsApp y queda registrado en tu pedido.</p>' +
             '</section>' +
 
@@ -570,15 +573,16 @@
           '</form>' +
 
           '<aside class="summary summary--sticky">' +
-            '<div class="lock" id="lockBox"><span>Tasa bloqueada</span><strong id="lockTimer">--:--</strong><small>' + rate(lockRate) + ' Bs/€</small></div>' +
+            '<div class="lock" id="lockBox"><span>Tasa bloqueada</span><strong id="lockTimer">--:--</strong><small>' + rate(lockRate) + ' Bs/US$</small></div>' +
             '<h2 class="summary__title">Tu pedido</h2>' +
             '<ul class="mini-lines">' +
-              t.lines.map((l) => '<li><img src="' + l.p.img + '" alt=""><span>' + esc(l.p.title) + '<small>×' + l.qty + '</small></span><span>' + eur(l.p.price * l.qty) + '</span></li>').join('') +
+              t.lines.map((l) => '<li><img src="' + l.p.img + '" alt=""><span>' + esc(l.p.title) + '<small>×' + l.qty + '</small></span><span>' + usd(l.p.price * l.qty) + '</span></li>').join('') +
             '</ul>' +
-            '<div class="summary__row"><span>Subtotal</span><span>' + eur(t.subtotal) + '</span></div>' +
-            (t.off ? '<div class="summary__row summary__row--off"><span>Descuento ' + t.coupon.code + '</span><span>−' + eur(t.off) + '</span></div>' : '') +
-            '<div class="summary__row"><span>Entrega · ' + C.delivery[t.deliveryKey].label + '</span><span>' + (t.shipping ? eur(t.shipping) : 'Gratis') + '</span></div>' +
-            '<div class="summary__total"><div><span>Total</span><strong>' + eur(t.total) + '</strong></div><div class="summary__bs">' + bs(t.totalBs, true) + '</div><small>Calculado a la tasa bloqueada</small></div>' +
+            '<div class="summary__row"><span>Subtotal</span><span>' + usd(t.subtotal) + '</span></div>' +
+            (t.couponOff ? '<div class="summary__row summary__row--off"><span>Descuento ' + t.coupon.code + '</span><span>−' + usd(t.couponOff) + '</span></div>' : '') +
+          (t.payOff ? '<div class="summary__row summary__row--off"><span>Pago en divisas −' + t.discount + '%</span><span>−' + usd(t.payOff) + '</span></div>' : '') +
+            '<div class="summary__row"><span>Entrega · ' + C.delivery[t.deliveryKey].label + '</span><span>' + (t.shipping ? usd(t.shipping) : 'Gratis') + '</span></div>' +
+            '<div class="summary__total"><div><span>Total</span><strong>' + usd(t.total) + '</strong></div><div class="summary__bs">' + bs(t.totalBs, true) + '</div><small>Calculado a la tasa bloqueada</small></div>' +
             '<p class="summary__note">' + ico('whatsapp') + ' Al confirmar te llega un WhatsApp con los datos de pago y el número de pedido.</p>' +
           '</aside>' +
         '</div>' +
@@ -650,7 +654,7 @@
               '<ul class="pay-list">' +
                 payBox.map((row) => '<li><span>' + row[0] + '</span><span class="mono">' + esc(row[1]) + '</span><button data-action="copy" data-text="' + esc(row[1]) + '" aria-label="Copiar ' + row[0] + '">' + ico('copy') + '</button></li>').join('') +
               '</ul>' +
-              '<p class="co-note">' + ico('clock') + ' Tasa registrada al momento del pedido: ' + rate(order.rate) + ' Bs/€. Tienes 24 horas para completar el pago.</p>' +
+              '<p class="co-note">' + ico('clock') + ' Tasa registrada al momento del pedido: ' + rate(order.rate) + ' Bs/US$. Tienes 24 horas para completar el pago.</p>' +
               '<a class="btn btn--primary btn--block" href="' + ML.wa('Hola Traevoo, acabo de hacer el pedido ' + order.ref + '. Te envío el comprobante.') + '" data-action="whatsapp" data-msg="Hola Traevoo, acabo de hacer el pedido ' + order.ref + '. Te envío el comprobante.">' + ico('whatsapp') + ' Enviar comprobante por WhatsApp</a>' +
             '</section>' +
 
@@ -665,11 +669,11 @@
 
           '<aside class="summary">' +
             '<h2 class="summary__title">Resumen</h2>' +
-            '<ul class="mini-lines">' + order.items.map((it) => '<li><img src="' + it.img + '" alt=""><span>' + esc(it.title) + '<small>×' + it.qty + '</small></span><span>' + eur(it.price * it.qty) + '</span></li>').join('') + '</ul>' +
-            '<div class="summary__row"><span>Subtotal</span><span>' + eur(order.subtotal) + '</span></div>' +
-            (order.off ? '<div class="summary__row summary__row--off"><span>Descuento</span><span>−' + eur(order.off) + '</span></div>' : '') +
-            '<div class="summary__row"><span>' + d.label + ' · ' + d.days + '</span><span>' + (order.shipping ? eur(order.shipping) : 'Gratis') + '</span></div>' +
-            '<div class="summary__total"><div><span>Total</span><strong>' + eur(order.total) + '</strong></div><div class="summary__bs">' + bs(order.totalBs, true) + '</div><small>' + rate(order.rate) + ' Bs/€</small></div>' +
+            '<ul class="mini-lines">' + order.items.map((it) => '<li><img src="' + it.img + '" alt=""><span>' + esc(it.title) + '<small>×' + it.qty + '</small></span><span>' + usd(it.price * it.qty) + '</span></li>').join('') + '</ul>' +
+            '<div class="summary__row"><span>Subtotal</span><span>' + usd(order.subtotal) + '</span></div>' +
+            (order.off ? '<div class="summary__row summary__row--off"><span>Descuento</span><span>−' + usd(order.off) + '</span></div>' : '') +
+            '<div class="summary__row"><span>' + d.label + ' · ' + d.days + '</span><span>' + (order.shipping ? usd(order.shipping) : 'Gratis') + '</span></div>' +
+            '<div class="summary__total"><div><span>Total</span><strong>' + usd(order.total) + '</strong></div><div class="summary__bs">' + bs(order.totalBs, true) + '</div><small>' + rate(order.rate) + ' Bs/US$</small></div>' +
             '<div class="summary__block"><span class="eyebrow">Entrega</span><p class="summary__addr">' + esc(order.customer.name) + '<br>' + esc(order.customer.address) + '<br>' + esc(order.customer.city) + ', ' + esc(order.customer.state) + '<br><span class="mono">' + esc(order.customer.phone) + '</span></p></div>' +
             '<a class="btn btn--line btn--block" href="#/tienda">Seguir comprando</a>' +
             '<p class="summary__note">' + ico('mail') + ' Enviamos la confirmación a <strong>' + esc(order.customer.email) + '</strong>.</p>' +
@@ -695,7 +699,7 @@
                 '<div class="order-card__top"><span class="mono">' + o.ref + '</span><span class="status">' + st.label + '</span><span class="mono">' + ML.dateLong(o.at) + '</span></div>' +
                 '<div class="order-card__body">' +
                   '<div class="order-card__thumbs">' + o.items.slice(0, 3).map((it) => '<img src="' + it.img + '" alt="">').join('') + '</div>' +
-                  '<div><strong>' + esc(o.items[0].title) + (o.items.length > 1 ? ' y ' + (o.items.length - 1) + ' más' : '') + '</strong><span class="muted">' + eur(o.total) + ' · ' + bs(o.totalBs) + '</span></div>' +
+                  '<div><strong>' + esc(o.items[0].title) + (o.items.length > 1 ? ' y ' + (o.items.length - 1) + ' más' : '') + '</strong><span class="muted">' + usd(o.total) + ' · ' + bs(o.totalBs) + '</span></div>' +
                 '</div>' +
                 ico('arrow') +
               '</a>';
@@ -761,7 +765,7 @@
           '<div class="order-card__top"><span class="mono">' + o.ref + '</span><span class="status">' + st.label + '</span></div>' +
           '<div class="order-card__body">' +
             '<div class="order-card__thumbs">' + o.items.slice(0, 3).map((it) => '<img src="' + it.img + '" alt="">').join('') + '</div>' +
-            '<div><strong>' + esc(o.items[0].title) + (o.items.length > 1 ? ' y ' + (o.items.length - 1) + ' más' : '') + '</strong><span class="muted">' + ML.dateLong(o.at) + ' · ' + eur(o.total) + ' · ' + bs(o.totalBs) + '</span></div>' +
+            '<div><strong>' + esc(o.items[0].title) + (o.items.length > 1 ? ' y ' + (o.items.length - 1) + ' más' : '') + '</strong><span class="muted">' + ML.dateLong(o.at) + ' · ' + usd(o.total) + ' · ' + bs(o.totalBs) + '</span></div>' +
           '</div>' + ico('arrow') +
         '</a>';
       }).join('') + '</div>' : '<div class="empty"><span class="empty__mark">' + ico('box') + '</span><h2>Todavía no hay pedidos</h2><p>Cuando compres algo, aquí verás el estado y el seguimiento.</p><a class="btn btn--primary" href="#/tienda">Explorar tienda</a></div>';
@@ -847,7 +851,7 @@
                 '<h3>' + d.label + '</h3>' +
                 '<p class="deliv-card__days">' + d.days + '</p>' +
                 '<p>' + d.note + '</p>' +
-                '<span class="deliv-card__price">' + (d.price ? eur(d.price) : '—') + (d.disabled ? ' · Próximamente' : '') + '</span>' +
+                '<span class="deliv-card__price">' + (d.price ? usd(d.price) : '—') + (d.disabled ? ' · Próximamente' : '') + '</span>' +
               '</article>';
             }).join('') +
           '</div>' +
@@ -920,21 +924,30 @@
           '<div class="stat"><span>Productos</span><strong>' + all.length + '</strong><small>' + (all.length - sold) + ' activos · ' + sold + ' agotados</small></div>' +
           '<div class="stat"><span>Margen medio</span><strong>' + Math.round(avgMargin * 100) + '%</strong><small>sobre precio de venta</small></div>' +
           '<div class="stat"><span>Solicitudes</span><strong>' + reqs.length + '</strong><small>sin responder: ' + reqs.filter((r) => r.status === 'nueva').length + '</small></div>' +
-          '<div class="stat"><span>Tasa aplicada</span><strong>' + rate(F.applied) + '</strong><small>Bs por euro</small></div>' +
+          '<div class="stat"><span>Tasa aplicada</span><strong>' + rate(F.applied) + '</strong><small>Bs por dólar</small></div>' +
         '</div>' +
 
         '<div class="admin-grid">' +
           '<form class="panel panel--form" data-form="admin">' +
             '<h2 class="panel__title">' + ico('plus') + ' Nuevo producto</h2>' +
+            '<div class="ebay-import">' +
+              '<label class="field field--full"><span>Importar de eBay</span>' +
+                '<div class="ebay-import__row">' +
+                  '<input id="ebayUrl" placeholder="https://www.ebay.com/itm/123456789012" autocomplete="off">' +
+                  '<button class="btn btn--line btn--sm" type="button" data-action="ebay-import">Importar</button>' +
+                '</div>' +
+              '</label>' +
+              '<p class="hint" id="ebayMsg" hidden></p>' +
+            '</div>' +
             '<div class="field-grid">' +
               '<label class="field field--full"><span>Nombre del producto</span><input name="title" required placeholder="WH-1000XM5"></label>' +
               '<label class="field"><span>Marca</span><input name="brand" required placeholder="Sony"></label>' +
               '<label class="field"><span>Categoría</span><select name="cat">' + ML.CATS.map((c) => '<option>' + c + '</option>').join('') + '</select></label>' +
               '<label class="field"><span>Condición</span><select name="cond"><option>Nuevo — sellado</option><option>Nuevo — caja abierta</option><option>Como nuevo — sin uso</option><option>Reacondicionado oficial</option><option>Usado — excelente estado</option><option>Usado — buen estado</option></select></label>' +
               '<label class="field"><span>Disponibilidad</span><select name="availability">' + Object.keys(AVAIL).map((k) => '<option value="' + k + '"' + (k === 'bajo-pedido' ? ' selected' : '') + '>' + AVAIL[k].label + '</option>').join('') + '</select></label>' +
-              '<label class="field"><span>Costo de adquisición (€)</span><input name="cost" id="admCost" type="number" min="1" step="0.01" required placeholder="100"></label>' +
-              '<label class="field"><span>Margen (%)</span><input name="margin" id="admMargin" type="number" min="0" max="80" step="1" value="25"></label>' +
-              '<label class="field field--full"><span>Precio de venta calculado</span><div class="calc-field"><strong id="admPrice">€0</strong><small id="admProfit">—</small></div></label>' +
+              '<label class="field"><span>Costo de adquisición (US$)</span><input name="cost" id="admCost" type="number" min="1" step="0.01" required placeholder="100"></label>' +
+              '<label class="field"><span>Margen (%)</span><input name="margin" id="admMargin" type="number" min="0" max="80" step="1" value="10"></label>' +
+              '<label class="field field--full"><span>Precio de venta calculado</span><div class="calc-field"><strong id="admPrice">US$ 0</strong><small id="admProfit">—</small></div></label>' +
               '<label class="field field--full"><span>Descripción corta</span><input name="sub" placeholder="Audífonos con cancelación de ruido"></label>' +
               '<label class="field field--full"><span>Foto (URL o archivo)</span><input name="img" id="admImg" placeholder="assets/img/mifoto.jpg"></label>' +
               '<label class="field field--full"><span>Subir foto</span><input type="file" accept="image/*" id="admFile"><small class="hint">Se guarda comprimida en este navegador. En producción, a Supabase Storage.</small></label>' +
@@ -955,7 +968,7 @@
                 const m = p.cost ? Math.round(((p.price - p.cost) / p.price) * 100) : null;
                 return '<div class="admin-row">' +
                   '<img src="' + p.img + '" alt="">' +
-                  '<span class="admin-row__main"><strong>' + esc(p.brand + ' ' + p.title) + '</strong><small>' + p.cat + ' · ' + eur(p.price) + (m !== null ? ' · margen ' + m + '%' : '') + ' · ' + SHORT[p.availability] + '</small></span>' +
+                  '<span class="admin-row__main"><strong>' + esc(p.brand + ' ' + p.title) + '</strong><small>' + p.cat + ' · ' + usd(p.price) + (m !== null ? ' · margen ' + m + '%' : '') + ' · ' + SHORT[p.availability] + '</small></span>' +
                   '<a class="btn-icon" href="#/p/' + p.slug + '" aria-label="Ver">' + ico('upRight') + '</a>' +
                   (extra.some((x) => x.id === p.id) ? '<button class="btn-icon" data-action="admin-del" data-id="' + p.id + '" aria-label="Eliminar">' + ico('trash') + '</button>' : '') +
                 '</div>';
@@ -998,8 +1011,8 @@
         const c = Number(cost.value) || 0;
         const m = Number(margin.value) || 0;
         const price = c * (1 + m / 100);
-        priceOut.textContent = eur(price);
-        profitOut.textContent = c ? 'Margen bruto ' + eur(price - c) + ' por unidad' : '—';
+        priceOut.textContent = usd(price);
+        profitOut.textContent = c ? 'Margen bruto ' + usd(price - c) + ' por unidad' : '—';
       };
       cost.addEventListener('input', calc);
       margin.addEventListener('input', calc);
