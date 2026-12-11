@@ -772,7 +772,10 @@
         '<div class="account-head">' +
           '<span class="avatar avatar--lg">' + ML.initials(user.name) + '</span>' +
           '<div><p class="eyebrow">Mi cuenta</p><h1 class="account-name">' + esc(user.name) + '</h1><p class="account-mail">' + esc(user.email) + '</p></div>' +
-          '<button class="btn btn--line btn--sm" data-action="logout">Cerrar sesión</button>' +
+          '<div class="account-head__actions">' +
+            ((S.state.roles || []).indexOf('admin') > -1 ? '<a class="btn btn--primary btn--sm" href="#/admin">Panel</a>' : '') +
+            '<button class="btn btn--line btn--sm" data-action="logout">Cerrar sesión</button>' +
+          '</div>' +
         '</div>' +
         '<nav class="tabs">' +
           '<a class="tab' + (tab === 'pedidos' ? ' is-on' : '') + '" href="#/cuenta?tab=pedidos">Pedidos <span>' + orders.length + '</span></a>' +
@@ -780,7 +783,9 @@
           '<a class="tab' + (tab === 'datos' ? ' is-on' : '') + '" href="#/cuenta?tab=datos">Datos</a>' +
         '</nav>' +
         body +
-        '<p class="demo-note">' + ico('lock') + ' Demo: tu cuenta y tus pedidos viven en este navegador. Al conectar Supabase pasan a tu base de datos real.</p>' +
+        (ML.SB && ML.SB.enabled
+          ? '<p class="demo-note">' + ico('lock') + ' Cuenta protegida por Supabase. Tus pedidos y favoritos quedan guardados en tu perfil.</p>'
+          : '<p class="demo-note">' + ico('lock') + ' Demo sin servidor: la cuenta vive en este navegador.</p>') +
       '</div>';
 
     return { title: 'Cuenta — Traevoo', html, cleanup: null };
