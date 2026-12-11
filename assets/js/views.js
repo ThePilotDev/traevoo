@@ -846,7 +846,29 @@
      PEDIDO
      ======================================================= */
   V.order = function (q) {
-    const order = q.ref ? S.order(q.ref) : null;
+    const localOrder = q.ref ? S.order(q.ref) : null;
+    const ro = (q.ref && ML._remoteOrder && ML._remoteOrder.ref === q.ref) ? ML._remoteOrder : null;
+    const order = localOrder || (ro ? {
+      ref: ro.ref,
+      at: ro.created_at,
+      items: (ro.items || []).map(function (it) { return Object.assign({}, it, { img: it.img || 'assets/img/placeholder.svg' }); }),
+      subtotal: Number(ro.subtotal_eur) || 0,
+      off: Number(ro.discount_eur) || 0,
+      shipping: Number(ro.delivery_eur) || 0,
+      deliveryKey: ro.delivery_key || 'express',
+      total: Number(ro.total_eur) || 0,
+      rate: Number(ro.rate_bs) || 0,
+      totalBs: Number(ro.total_bs) || 0,
+      coupon: null,
+      customer: ro.customer || {},
+      pay: ro.pay_method || 'pagomovil',
+      status: ro.status || 'recibido',
+      paymentStatus: ro.payment_status || 'pendiente',
+      paymentRef: ro.payment_ref || null,
+      history: []
+    } : null);
+    const remote = (order && ML._remoteOrder && ML._remoteOrder.ref === order.ref) ? ML._remoteOrder : null;
+    const ful = (remote && remote.fulfillment) ? remote.fulfillment : {};
 
     if (!order) {
       return {
@@ -910,7 +932,16 @@
             '</section>' +
 
             '<section class="panel">' +
-              '<h2 class="panel__title">' + ico('box') + ' Estado del pedido</h2>' +
+              (remote && remote.substitutions && remote.substitutions.some(function (x) { return x.status === 'propuesta'; })
+              ? '<section class="panel panel--sub"><h2 class="panel__title">' + ico('tag') + ' Cambio propuesto</h2>' +
+                  remote.substitutions.filter(function (x) { return x.status === 'propuesta'; }).map(function (x) {
+                    const it = (remote.items || []).filter(function (y) { return y.id === x.item; })[0] || {};
+                    return '<p class="muted">Para <strong>' + esc(it.title || x.item) + '</strong> proponemos: <strong>' + esc(x.to) + '</strong>' + (x.note ? ' · ' + esc(x.note) : '') + '</p>';
+                  }).join('') +
+                  '<div class="form-actions"><button class="btn btn--primary" data-action="sub-accept" data-ref="' + order.ref + '">Aceptar cambio</button>' +
+                  '<button class="btn btn--line" data-action="sub-reject" data-ref="' + order.ref + '">Mantener mi pedido</button></div></section>'
+              : '') +
+            '<h2 class="panel__title">' + ico('box') + ' Estado del pedido</h2>' +
               '<ol class="timeline">' + ML.STATUSES.map((s, i) =>
                 '<li class="' + (i < idx ? 'is-done' : i === idx ? 'is-now' : '') + '"><span class="timeline__dot">' + (i < idx ? ico('check') : '') + '</span><span class="timeline__t">' + s.label + (i === idx ? '<small>' + s.note + '</small>' : '') + '</span>' + (i === idx ? '<span class="timeline__now">Ahora</span>' : '') + '</li>').join('') +
               '</ol>' +
@@ -920,7 +951,11 @@
 
           '<aside class="summary">' +
             '<h2 class="summary__title">Resumen</h2>' +
-            '<ul class="mini-lines">' + order.items.map((it) => '<li><img src="' + it.img + '" alt=""><span>' + esc(it.title) + '<small>×' + it.qty + '</small></span><span>' + usd(it.price * it.qty) + '</span></li>').join('') + '</ul>' +
+            '<ul class="mini-lines">' + order.items.map((it) => {
+              const f = ful[it.id + (it.variantId ? '::' + it.variantId : '')] || ful[it.id] || null;
+              return '<li><img src="' + it.img + '" alt=""><span>' + esc(it.title) +
+                '<small>×' + it.qty + (f && f.status ? ' · <span class="ful-chip ful-chip--' + esc(f.status) + '">' + esc(f.status.replace('-', ' ')) + '</span>' : '') + '</small></span><span>' + usd(it.price * it.qty) + '</span></li>';
+            }).join('') + '</ul>' +
             '<div class="summary__row"><span>Subtotal</span><span>' + usd(order.subtotal) + '</span></div>' +
             (order.off ? '<div class="summary__row summary__row--off"><span>Descuento</span><span>−' + usd(order.off) + '</span></div>' : '') +
             '<div class="summary__row"><span>' + d.label + ' · ' + d.days + '</span><span>' + (order.shipping ? usd(order.shipping) : 'Gratis') + '</span></div>' +

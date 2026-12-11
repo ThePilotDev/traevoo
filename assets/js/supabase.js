@@ -466,6 +466,28 @@
       catch (e) { return []; }
     },
 
+    async setInvoice(order, invoice) {
+      try { return await this.rest('rpc/set_invoice', { method: 'POST', body: { p_order: order, p_invoice: invoice } }); }
+      catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async orderByRef(ref) {
+      try {
+        const rows = await this.rest('orders?select=*&ref=eq.' + encodeURIComponent(ref));
+        return (rows || [])[0] || null;
+      } catch (e) { return null; }
+    },
+
+    async proposeSub(order, item, to, note) {
+      try { return await this.rest('rpc/propose_substitution', { method: 'POST', body: { p_order: order, p_item: item, p_to: to, p_note: note || null } }); }
+      catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async respondSub(order, id, accept) {
+      try { return await this.rest('rpc/respond_substitution', { method: 'POST', body: { p_order: order, p_id: id, p_accept: accept } }); }
+      catch (e) { return { ok: false, error: e.message }; }
+    },
+
     async updateLine(order, item, patch) {
       try { return await this.rest('rpc/update_line', { method: 'POST', body: { p_order: order, p_item: item, p_patch: patch } }); }
       catch (e) { return { ok: false, error: e.message }; }

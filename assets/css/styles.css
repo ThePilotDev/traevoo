@@ -1151,3 +1151,31 @@ ul, ol { margin: 0; }
 .ful-grid input, .ful-grid select { height: 34px; }
 .ful-line__foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 @media (max-width: 700px) { .ful-grid { grid-template-columns: 1fr 1fr; } }
+
+.ful-chip { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: var(--sand); font-size: 8.5px; letter-spacing: .06em; text-transform: uppercase; }
+.ful-chip--comprado, .ful-chip--en-transito { background: var(--sky); }
+.ful-chip--recibido, .ful-chip--inspeccionado { background: #e3f2e6; }
+.ful-chip--entregado { background: #d8ecdd; }
+.ful-chip--incidencia { background: #fbe5e5; }
+.ful-chip--cancelado { background: #eee; color: var(--muted); text-decoration: line-through; }
+.panel--sub { border-color: var(--accent); background: var(--sky); }
+.invoice { padding: 22px; background: var(--paper); }
+.invoice__head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 12px; }
+.invoice__head img { height: 26px; width: auto; }
+.invoice__head div { text-align: right; font-size: 11px; }
+.invoice__head strong { display: block; font-size: 12px; }
+.invoice__meta { font-size: 11px; color: var(--muted); margin-bottom: 14px; }
+.invoice__table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+.invoice__table th { text-align: left; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); padding: 6px 0; }
+.invoice__table td { font-size: 11.5px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.invoice__table th:nth-child(2), .invoice__table td:nth-child(2) { text-align: center; width: 50px; }
+.invoice__table th:last-child, .invoice__table td:last-child { text-align: right; width: 100px; }
+.invoice__totals { display: grid; gap: 4px; justify-items: end; margin-bottom: 10px; }
+.invoice__totals div { display: flex; gap: 21px; font-size: 12px; }
+.invoice__totals span { color: var(--muted); }
+.invoice__note { font-size: 9.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
+@media print {
+  body * { visibility: hidden; }
+  #invoiceBox, #invoiceBox * { visibility: visible; }
+  #invoiceBox { position: absolute; inset: 0; padding: 0; }
+}

@@ -515,9 +515,46 @@
       if (t) t.textContent = tab === 'register' ? 'Crea tu cuenta' : 'Bienvenido de vuelta';
       return;
     }
+    if (a === 'sub-accept' || a === 'sub-reject') {
+      e.preventDefault();
+      const ref2 = el.getAttribute('data-ref');
+      const sub = (ML._remoteOrder && ML._remoteOrder.substitutions || []).filter(function (s) { return s.status === 'propuesta'; })[0];
+      if (!sub) return;
+      ML.SB.respondSub(ref2, sub.id, a === 'sub-accept').then(function (res) {
+        if (!res || !res.ok) { ML.toast((res && res.error) || 'No se pudo responder', 'err'); return; }
+        ML.toast(a === 'sub-accept' ? 'Cambio aceptado' : 'Mantenemos tu pedido', 'ok');
+        ML._remoteOrder = null;
+        render();
+      });
+      return;
+    }
     if (a === 'order-open') {
       e.preventDefault();
       openOrderModal(el.getAttribute('data-ref'));
+      return;
+    }
+    if (a === 'line-sub') {
+      e.preventDefault();
+      const ref2 = el.getAttribute('data-ref');
+      const item = el.getAttribute('data-item');
+      const to = window.prompt('¿Qué propones en su lugar? (ej: mismo modelo en otro color)');
+      if (!to) return;
+      const note = window.prompt('Nota para el cliente (opcional)') || null;
+      ML.SB.proposeSub(ref2, item, to, note).then(function (res) {
+        if (!res || !res.ok) { ML.toast((res && res.error) || 'No se pudo proponer', 'err'); return; }
+        ML.toast('Cambio propuesto al cliente', 'ok');
+        openOrderModal(ref2);
+      });
+      return;
+    }
+    if (a === 'line-invoice') {
+      e.preventDefault();
+      openInvoice(el.getAttribute('data-ref'));
+      return;
+    }
+    if (a === 'invoice-print') {
+      e.preventDefault();
+      window.print();
       return;
     }
     if (a === 'line-save') {
@@ -1627,6 +1664,26 @@
     ML._costBreak = out;
   }
 
+  async function openInvoice(ref) {
+    const o = await ML.SB.orderByRef(ref);
+    if (!o) { ML.toast('No se encontró el pedido', 'err'); return; }
+    const inv = o.invoice || null;
+    const num = inv && inv.number ? inv.number : 'TRV-' + String(o.ref).replace('TRV-', '');
+    const items = (o.items || []).map(function (it) {
+      return '<tr><td>' + ML.esc(it.title) + (it.variant ? ' · ' + ML.esc(it.variant) : '') + '</td><td>' + (it.qty || 1) + '</td><td>' + ML.fmtUSD(Number(it.price) || 0) + '</td></tr>';
+    }).join('');
+    const html = '<div class="invoice" id="invoiceBox">' +
+      '<div class="invoice__head"><img src="brand/logo-horizontal.svg" alt="traevoo"><div><strong>Comprobante de compra</strong><span class="mono">' + ML.esc(num) + '</span></div></div>' +
+      '<p class="invoice__meta">' + new Date(o.created_at).toLocaleString('es-VE') + ' · ' + ML.esc((o.customer && (o.customer.name || o.customer.email)) || '') + '<br>Pago: ' + ML.esc(o.payment_status === 'confirmado' ? 'confirmado' : 'pendiente') + ' · Método: ' + ML.esc(o.pay_method || '') + '</p>' +
+      '<table class="invoice__table"><thead><tr><th>Artículo</th><th>Cant.</th><th>Precio</th></tr></thead><tbody>' + items + '</tbody></table>' +
+      '<div class="invoice__totals"><div><span>Total</span><strong>' + ML.fmtUSD(Number(o.total_eur) || 0) + '</strong></div>' +
+      '<div><span>Total en Bs</span><strong>Bs ' + (Number(o.total_bs) || 0).toLocaleString('es-VE', { maximumFractionDigits: 2 }) + '</strong></div></div>' +
+      '<p class="invoice__note">Documento de respaldo de la compra. No sustituye una factura fiscal.</p>' +
+      '</div>';
+    ML.openModal(html + '<div class="form-actions" style="margin-top:14px"><button class="btn btn--line" data-action="close-modal">Cerrar</button><button class="btn btn--primary" data-action="invoice-print">Imprimir</button></div>', { label: 'Comprobante', cls: 'modal--auth modal--wide' });
+    if (ML.SB.setInvoice) ML.SB.setInvoice(ref, { number: num, at: new Date().toISOString() });
+  }
+
   const FUL_STATUS = ['pendiente', 'comprado', 'en-transito', 'recibido', 'inspeccionado', 'entregado', 'incidencia', 'cancelado'];
 
   async function openOrderModal(ref) {
@@ -1650,6 +1707,8 @@
         '</div>' +
         '<input data-f="incident" placeholder="Incidencia o nota (defecto, retraso, cambio de proveedor)" value="' + ML.esc(f.incident || '') + '">' +
         '<div class="ful-line__foot"><button class="btn btn--primary btn--xs" data-action="line-save" data-ref="' + ML.esc(o.ref) + '" data-item="' + ML.esc(id) + '">Guardar línea</button>' +
+          '<button class="btn btn--line btn--xs" data-action="line-sub" data-ref="' + ML.esc(o.ref) + '" data-item="' + ML.esc(id) + '">Proponer cambio</button>' +
+          '<button class="btn btn--line btn--xs" data-action="line-invoice" data-ref="' + ML.esc(o.ref) + '">Comprobante</button>' +
           '<small class="hint">' + (f.history && f.history.length ? 'Último: ' + ML.esc((f.history[f.history.length - 1].status || '') + ' · ' + new Date(f.history[f.history.length - 1].at).toLocaleDateString('es-VE')) : 'Sin eventos') + '</small></div>' +
       '</div>';
     }).join('');
@@ -2108,6 +2167,15 @@
 
   window.addEventListener('hashchange', function () {
     const p = parse().path;
+    if (p.indexOf('/pedido/') === 0 && ML.SB && ML.SB.enabled && ML.SB.session) {
+      const ref = p.split('/')[2];
+      render();
+      if (ref && (!ML._remoteOrder || ML._remoteOrder.ref !== ref)) {
+        ML.SB.orderByRef(ref).then(function (o) { if (o) { ML._remoteOrder = o; render(); } }).catch(function () {});
+      }
+      return;
+    }
+
     if (p === '/admin') setTimeout(function () { render(); loadSmartStats(); loadAdminOrders(); }, 50);
     if ((p === '/carrito' || p === '/checkout') && ML.SB && ML.SB.enabled) {
       ML.SB.products().then(function (list) {
