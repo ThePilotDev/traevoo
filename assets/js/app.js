@@ -689,7 +689,7 @@
       e.preventDefault();
       const cedula = String(fd.get('cedula') || '').trim().toUpperCase();
       const phone = String(fd.get('phone') || '').trim();
-      const carrier = String(fd.get('carrier') || '');
+      const carrier = 'zoom';
       const state = String(fd.get('state') || '');
       const city = String(fd.get('city') || '');
       const branchId = String(fd.get('branch_id') || '');
@@ -701,7 +701,7 @@
       if (btn) btn.disabled = true;
       try {
         const r = await ML.SB.updateProfile({
-          cedula: cedula, phone: phone, carrier: carrier, state: state, city: city,
+          cedula: cedula, phone: phone, carrier: 'zoom', state: state, city: city,
           branch_id: branchId || null,
           terms_accepted_at: terms ? new Date().toISOString() : null
         });

@@ -245,10 +245,17 @@
 
     async updateProfile(patch) {
       if (!this.session || !this.session.user) return { ok: false };
+      const clean = {};
+      Object.keys(patch || {}).forEach(function (k) {
+        const v = patch[k];
+        clean[k] = (v === '' || v === undefined) ? null : v;
+      });
+      if ('carrier' in clean && clean.carrier && ['mrw', 'zoom', 'tealca'].indexOf(clean.carrier) === -1) delete clean.carrier;
+      clean.updated_at = new Date().toISOString();
       try {
-        await this.rest('profiles?id=eq.' + encodeURIComponent(this.session.user.id), { method: 'PATCH', body: Object.assign({ updated_at: new Date().toISOString() }, patch), headers: { Prefer: 'return=minimal' } });
+        await this.rest('profiles?id=eq.' + encodeURIComponent(this.session.user.id), { method: 'PATCH', body: clean, headers: { Prefer: 'return=minimal' } });
         return { ok: true };
-      } catch (e) { return { ok: false, error: e.message }; }
+      } catch (e) { return { ok: false, error: e.message, status: e.status }; }
     },
 
     async branches() {

@@ -748,10 +748,7 @@
           '<label class="field"><span>Correo</span><input value="' + esc(user.email) + '" disabled></label>' +
           '<label class="field"><span>Cédula</span><input name="cedula" value="' + esc(prof.cedula || '') + '" placeholder="V-12345678"></label>' +
           '<label class="field"><span>Teléfono</span><input name="phone" value="' + esc(prof.phone || S.state.profile.phone) + '" placeholder="0412 000 0000"></label>' +
-          '<label class="field"><span>Agencia de entrega</span><select name="carrier">' +
-            [['', 'Sin preferencia'], ['mrw', 'MRW'], ['zoom', 'Zoom'], ['tealca', 'Tealca']]
-              .map(function (c) { return '<option value="' + c[0] + '"' + (prof.carrier === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') +
-          '</select></label>' +
+
           '<label class="field"><span>Ciudad</span><input name="city" value="' + esc(prof.city || S.state.profile.city) + '" placeholder="Caracas"></label>' +
           '<label class="field field--full"><span>Dirección</span><input name="address" value="' + esc(S.state.profile.address) + '" placeholder="Av. Principal, edificio, piso, apto."></label>' +
         '</div>' +
