@@ -46,7 +46,8 @@ async function getToken(env) {
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
-    throw new Error('eBay auth ' + res.status + ' ' + detail.slice(0, 120));
+    const label = env.EBAY_ENV === 'production' ? 'producción' : 'sandbox';
+    throw new Error('eBay rechazó las credenciales de ' + label + ' (' + res.status + '). Revisa App ID y Cert ID en developer.ebay.com. ' + detail.slice(0, 100));
   }
   const data = await res.json();
   CACHE.token = data.access_token;

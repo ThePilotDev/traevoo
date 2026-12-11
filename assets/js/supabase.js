@@ -376,6 +376,70 @@
       } catch (e) { return { ok: false, error: e.message }; }
     },
 
+    async uploadImage(file, prefix) {
+      if (!this.session) return { ok: false, error: 'Sesión no válida' };
+      try {
+        const ext = (String(file.name || 'foto').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const path = (prefix || 'productos') + '/' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+        const res = await fetch(URL + '/storage/v1/object/products/' + path, {
+          method: 'POST',
+          headers: {
+            apikey: KEY,
+            Authorization: 'Bearer ' + this.session.access_token,
+            'Content-Type': file.type || 'image/jpeg'
+          },
+          body: file
+        });
+        if (!res.ok) {
+          const detail = await res.text().catch(function () { return ''; });
+          return { ok: false, error: 'Storage ' + res.status + ' ' + detail.slice(0, 120) };
+        }
+        return { ok: true, url: URL + '/storage/v1/object/public/products/' + path };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async updateProduct(id, patch) {
+      try {
+        const body = {};
+        ['brand', 'title', 'subtitle', 'category', 'condition', 'availability', 'image_url'].forEach(function (k) {
+          if (patch[k] !== undefined) body[k] = patch[k];
+        });
+        if (patch.price_usd !== undefined) body.price_usd = Number(patch.price_usd);
+        if (patch.compare_usd !== undefined) body.compare_usd = patch.compare_usd ? Number(patch.compare_usd) : null;
+        if (patch.specs) body.specs = patch.specs;
+        if (patch.deliveries) body.deliveries = patch.deliveries;
+        if (patch.active !== undefined) body.active = !!patch.active;
+        await this.rest('products?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: body, headers: { Prefer: 'return=minimal' } });
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async setCost(productId, cost, supplier, url) {
+      try {
+        await this.rest('supplier_costs?product_id=eq.' + encodeURIComponent(productId), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+        await this.rest('supplier_costs', {
+          method: 'POST',
+          body: {
+            product_id: productId,
+            supplier: supplier || 'Proveedor por definir',
+            cost_usd: Number(cost) || 0,
+            supplier_url: url || null,
+            updated_at: new Date().toISOString()
+          },
+          headers: { Prefer: 'return=minimal' }
+        });
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async deleteProduct(id) {
+      try {
+        try { await this.rest('supplier_costs?product_id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); } catch (e) {}
+        await this.rest('products?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
     /* ---------- pedidos ---------- */
     async createOrder(order) {
       const row = {

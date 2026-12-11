@@ -979,7 +979,8 @@
 
         '<div class="admin-grid">' +
           '<form class="panel panel--form" data-form="admin">' +
-            '<h2 class="panel__title">' + ico('plus') + ' Nuevo producto</h2>' +
+            '<input type="hidden" name="editing" value="">' +
+            '<h2 class="panel__title" id="admTitle">' + ico('plus') + ' Nuevo producto</h2>' +
             '<div class="ebay-import">' +
               '<label class="field field--full"><span>Importar de eBay</span>' +
                 '<div class="ebay-import__row">' +
@@ -1000,7 +1001,7 @@
               '<label class="field field--full"><span>Precio de venta calculado</span><div class="calc-field"><strong id="admPrice">US$ 0</strong><small id="admProfit">—</small></div></label>' +
               '<label class="field field--full"><span>Descripción corta</span><input name="sub" placeholder="Audífonos con cancelación de ruido"></label>' +
               '<label class="field field--full"><span>Foto (URL o archivo)</span><input name="img" id="admImg" placeholder="assets/img/mifoto.jpg"></label>' +
-              '<label class="field field--full"><span>Subir foto</span><input type="file" accept="image/*" id="admFile"><small class="hint">Se guarda comprimida en este navegador. En producción, a Supabase Storage.</small></label>' +
+              '<label class="field field--full"><span>Subir foto</span><input type="file" accept="image/*" id="admFile"><small class="hint" id="admImgStatus">Se sube al almacenamiento de Traevoo.</small></label>' +
               '<label class="field field--full"><span>Proveedores (uno por línea)</span><textarea name="suppliers" rows="2" placeholder="Proveedor US-01&#10;https://…"></textarea></label>' +
               '<label class="field field--full"><span>Especificaciones (una por línea)</span><textarea name="specs" rows="3" placeholder="Batería 30 h&#10;Bluetooth 5.3"></textarea></label>' +
             '</div>' +
@@ -1014,13 +1015,14 @@
           '<div>' +
             '<div class="panel">' +
               '<h2 class="panel__title">' + ico('box') + ' Catálogo</h2>' +
-              '<div class="admin-list">' + all.slice(0, 12).map((p) => {
+              '<div class="admin-list">' + all.slice().sort((a, b) => String(b.added || '').localeCompare(String(a.added || ''))).map((p) => {
                 const m = p.cost ? Math.round(((p.price - p.cost) / p.price) * 100) : null;
                 return '<div class="admin-row">' +
                   '<img src="' + p.img + '" alt="">' +
                   '<span class="admin-row__main"><strong>' + esc(p.brand + ' ' + p.title) + '</strong><small>' + p.cat + ' · ' + usd(p.price) + (m !== null ? ' · margen ' + m + '%' : '') + ' · ' + SHORT[p.availability] + '</small></span>' +
                   '<a class="btn-icon" href="#/p/' + p.slug + '" aria-label="Ver">' + ico('upRight') + '</a>' +
-                  (extra.some((x) => x.id === p.id) ? '<button class="btn-icon" data-action="admin-del" data-id="' + p.id + '" aria-label="Eliminar">' + ico('trash') + '</button>' : '') +
+                  '<button class="btn-icon" data-action="adm-edit" data-id="' + p.id + '" aria-label="Editar">' + ico('pencil') + '</button>' +
+                  '<button class="btn-icon" data-action="admin-del" data-id="' + p.id + '" aria-label="Eliminar">' + ico('trash') + '</button>' +
                 '</div>';
               }).join('') + '</div>' +
               '<div class="admin-export">' +

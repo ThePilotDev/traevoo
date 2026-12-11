@@ -639,7 +639,51 @@
     if (a === 'close-modal') { ML.closeModal(); return; }
     if (a === 'copy') { ML.copy(el.getAttribute('data-text') || ''); return; }
 
-    if (a === 'admin-del') { S.removeExtra(id); render(); ML.toast('Producto eliminado'); return; }
+    if (a === 'adm-edit') {
+      e.preventDefault();
+      const prod = S.all().filter(function (x) { return x.id === id; })[0];
+      if (!prod) return;
+      const form = document.querySelector('[data-form=admin]');
+      if (!form) return;
+      const set = function (name, value) { const f = form.querySelector('[name=' + name + ']'); if (f) f.value = value; };
+      set('editing', prod.id);
+      set('title', prod.title);
+      set('brand', prod.brand);
+      set('cat', prod.cat);
+      set('cond', prod.cond || '');
+      set('availability', prod.availability || 'bajo-pedido');
+      set('cost', prod.cost || '');
+      set('sub', prod.sub || '');
+      set('img', prod.img || '');
+      set('specs', (prod.specs || []).join('\n'));
+      set('suppliers', (prod.supplier && prod.supplier.links ? prod.supplier.links.join('\n') : ''));
+      const title = document.getElementById('admTitle');
+      if (title) title.innerHTML = ML.icon('pencil') + ' Editar producto';
+      form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ML.toast('Editando ' + prod.brand + ' ' + prod.title);
+      return;
+    }
+    if (a === 'admin-del') {
+      e.preventDefault();
+      const prod = S.all().filter(function (x) { return x.id === id; })[0];
+      const remote = (ML.remoteCatalog || []).some(function (x) { return x.id === id; });
+      if (!remote) { S.removeExtra(id); render(); ML.toast('Producto eliminado'); return; }
+      ML.openModal('<div class="auth-modal auth-modal--center"><h2 class="auth-modal__title">¿Eliminar producto?</h2><p class="auth-copy">Se borra <strong>' + ML.esc(prod ? prod.brand + ' ' + prod.title : id) + '</strong> del catálogo y su costo interno.</p><div class="form-actions"><button class="btn btn--line" data-action="close-modal">Cancelar</button><button class="btn btn--danger" data-action="adm-del-yes" data-id="' + id + '">Eliminar</button></div></div>', { label: 'Eliminar producto', cls: 'modal--auth' });
+      return;
+    }
+    if (a === 'adm-del-yes') {
+      e.preventDefault();
+      el.disabled = true;
+      ML.SB.deleteProduct(id).then(async function (r) {
+        ML.closeModal();
+        if (!r.ok) { ML.toast('No se pudo eliminar: ' + r.error, 'err'); return; }
+        const fresh = await ML.SB.products();
+        S.setCatalog(fresh);
+        render();
+        ML.toast('Producto eliminado', 'ok');
+      });
+      return;
+    }
     if (a === 'admin-req-del') { S.removeRequest(id); render(); ML.toast('Solicitud eliminada'); return; }
     if (a === 'export-catalog') {
       const blob = new Blob([JSON.stringify(S.state.extra, null, 2)], { type: 'application/json' });
@@ -660,6 +704,31 @@
   /* ---------- cambios ---------- */
   document.addEventListener('change', function (e) {
     const t = e.target;
+    if (t.id === 'admFile' && t.files && t.files[0]) {
+      const file = t.files[0];
+      const status = $('#admImgStatus');
+      const imgInput = document.querySelector('[data-form=admin] [name=img]');
+      if (status) { status.hidden = false; status.textContent = 'Subiendo…'; }
+      if (ML.SB && ML.SB.enabled && ML.SB.session) {
+        ML.SB.uploadImage(file, 'productos').then(function (r) {
+          if (!r.ok) {
+            if (status) status.textContent = 'No se pudo subir: ' + r.error;
+            return;
+          }
+          if (imgInput) imgInput.value = r.url;
+          if (status) status.textContent = 'Foto subida a Traevoo.';
+          ML.toast('Foto subida', 'ok');
+        });
+      } else {
+        const reader = new FileReader();
+        reader.onload = function () {
+          if (imgInput) imgInput.value = String(reader.result);
+          if (status) status.textContent = 'Foto guardada en este navegador (demo).';
+        };
+        reader.readAsDataURL(file);
+      }
+      return;
+    }
     if (t.name === 'delivery') { S.setDelivery(t.value); render(); return; }
     if (t.name === 'pay') { S.setPay(t.value); render(); return; }
     if (t.name === 'address_id') {
@@ -980,7 +1049,10 @@
       if (!title || !brand) { ML.toast('Falta nombre o marca', 'err'); return; }
       const cost = Number(fd.get('cost')) || 0;
       const margin = Number(fd.get('margin')) || 0;
-      const price = Math.round(cost * (1 + margin / 100) * 100) / 100;
+      const editingId = String(fd.get('editing') || '');
+      const existingProd = editingId ? S.all().filter((x) => x.id === editingId)[0] : null;
+      // al editar sin costo nuevo, conserva el precio actual
+      const price = cost > 0 ? Math.round(cost * (1 + margin / 100) * 100) / 100 : (existingProd ? existingProd.price : 0);
       const delivery = [];
       if (fd.get('express')) delivery.push('express');
       if (fd.get('smart')) delivery.push('smart');
@@ -1002,6 +1074,24 @@
         specs: specs.length ? specs : ['Producto importado', 'Revisado antes de enviar'],
         supplier: { name: suppliers[0] || 'Proveedor por definir', url: suppliers[1] || '', links: suppliers }
       };
+      const editing = String(fd.get('editing') || '');
+      if (ML.SB && ML.SB.enabled && ML.SB.session && (S.state.roles || []).indexOf('admin') > -1 && editing) {
+        const btn = form.querySelector('button[type=submit]');
+        if (btn) btn.disabled = true;
+        const upd = await ML.SB.updateProduct(editing, {
+          brand: brand, title: title, subtitle: product.sub, category: product.cat,
+          condition: product.cond, availability: product.availability,
+          price_usd: price, image_url: product.img, specs: product.specs, deliveries: product.delivery
+        });
+        if (btn) btn.disabled = false;
+        if (!upd.ok) { ML.toast('No se pudo actualizar: ' + upd.error, 'err'); return; }
+        if (cost) await ML.SB.setCost(editing, cost, product.supplier.name, product.supplier.url);
+        const listUpd = await ML.SB.products();
+        if (listUpd && listUpd.length) S.setCatalog(listUpd);
+        ML.toast('“' + brand + ' ' + title + '” actualizado', 'ok');
+        render();
+        return;
+      }
       if (ML.SB && ML.SB.enabled && ML.SB.session && (S.state.roles || []).indexOf('admin') > -1) {
         const btn = form.querySelector('button[type=submit]');
         if (btn) btn.disabled = true;
