@@ -709,6 +709,11 @@
      ======================================================= */
   V.checkout = function () {
     const t = S.totals();
+    if (!S.state.checkout || !S.state.checkout.exp || S.state.checkout.exp < Date.now()) {
+      S.state.checkout = { rate: F.applied, exp: Date.now() + 15 * 60 * 1000 };
+      S.save();
+    }
+    const quoteMin = Math.max(0, Math.round((S.state.checkout.exp - Date.now()) / 60000));
     if (ML.cartCheck && ML.cartCheck.length) {
       return {
         title: 'Pago — Traevoo',
@@ -802,7 +807,7 @@
           '</form>' +
 
           '<aside class="summary summary--sticky">' +
-            '<div class="lock" id="lockBox"><span>Tasa bloqueada</span><strong id="lockTimer">--:--</strong><small>' + rate(lockRate) + ' Bs/US$</small></div>' +
+            '<div class="lock" id="lockBox"><span>Tasa bloqueada</span><strong id="lockTimer">--:--</strong><small>' + rate(lockRate) + ' Bs/US$</small><small class="lock__note">La cotización vence al terminar. No reserva el producto en el proveedor.</small></div>' +
             '<h2 class="summary__title">Tu pedido</h2>' +
             '<ul class="mini-lines">' +
               t.lines.map((l) => '<li><img src="' + ((l.variant && l.variant.image) || l.p.img) + '" alt=""><span>' + esc(l.p.title) + (l.variant ? ' · ' + esc(l.variant.label) : '') + '<small>×' + l.qty + '</small></span><span>' + usd((l.price || l.p.price) * l.qty) + '</span></li>').join('') +
@@ -820,7 +825,9 @@
     function mount() {
       const el = document.getElementById('lockTimer');
       if (!el) return;
+      let iv = null;
       const tick = () => {
+        if (!S.state.checkout || !S.state.checkout.exp) { if (iv) clearInterval(iv); return; }
         const left = Math.max(0, S.state.checkout.exp - Date.now());
         const m = Math.floor(left / 60000);
         const s = Math.floor((left % 60000) / 1000);
@@ -828,8 +835,8 @@
         if (left === 0) { el.textContent = '00:00'; const box = document.getElementById('lockBox'); if (box) box.classList.add('is-expired'); }
       };
       tick();
-      const iv = setInterval(tick, 1000);
-      V._cleanup = () => clearInterval(iv);
+      iv = setInterval(tick, 1000);
+      V._cleanup = () => { if (iv) clearInterval(iv); };
       return V._cleanup;
     }
 
@@ -872,6 +879,8 @@
           '<span class="order-hero__check">' + ico('check') + '</span>' +
           '<div><p class="eyebrow">Pedido confirmado</p><h1 class="page-title">Gracias, ya casi es <em>tuyo</em>.</h1>' +
           '<p class="page-sub">Guarda este número. Te enviamos también la confirmación por correo.</p></div>' +
+          '<p class="pay-status pay-status--' + (order.paymentStatus === 'confirmado' ? 'ok' : 'wait') + '">' + (order.paymentStatus === 'confirmado' ? 'Pago confirmado' : 'Pago pendiente de verificación') + '</p>' +
+          '<p class="pay-status pay-status--' + (order.paymentStatus === 'confirmado' ? 'ok' : 'wait') + '">' + ico(order.paymentStatus === 'confirmado' ? 'check' : 'clock') + ' ' + (order.paymentStatus === 'confirmado' ? 'Pago confirmado' : 'Pago pendiente de verificación') + '</p>' +
           '<div class="order-ref"><span class="mono">Número de pedido</span><strong class="order-ref__code">' + order.ref + '</strong><button class="btn-copy" data-action="copy" data-text="' + order.ref + '" aria-label="Copiar número">' + ico('copy') + '</button></div>' +
         '</div>' +
 

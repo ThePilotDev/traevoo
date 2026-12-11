@@ -1228,6 +1228,7 @@
     }
     if (kind === 'checkout') {
       e.preventDefault();
+      if (ML._submitting) return;
       if (!S.cartLines().length) { location.hash = '#/carrito'; return; }
       if (ML.cartCheck && ML.cartCheck.length) {
         ML.toast('Acepta los cambios del carrito antes de pagar', 'err');
@@ -1235,6 +1236,42 @@
         return;
       }
       if (!form.checkValidity()) { form.reportValidity(); return; }
+
+      ML._submitting = true;
+      const submitBtn = form.querySelector('[type=submit]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.label = submitBtn.textContent; submitBtn.textContent = 'Confirmando…'; }
+
+      // firma del carrito: evita pedidos duplicados por doble clic o reintento
+      const firma = JSON.stringify(S.state.cart.map(function (l) { return [l.id, l.variantId, l.qty]; }).sort());
+      if (ML._lastFirma === firma && Date.now() - (ML._lastOrderAt || 0) < 60000) {
+        ML._submitting = false;
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.label || 'Confirmar'; }
+        ML.toast('Ese pedido ya se registró. Revisa tu cuenta.', 'err');
+        return;
+      }
+
+      // disponibilidad y precio frescos justo antes de cobrar
+      if (ML.SB && ML.SB.enabled) {
+        try {
+          const fresh = await ML.SB.products();
+          if (!fresh) throw new Error('sin catálogo');
+          S.setCatalog(fresh);
+          const cambios = S.checkCart();
+          if (cambios.length) {
+            ML.cartCheck = cambios;
+            ML._submitting = false;
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.label || 'Confirmar'; }
+            ML.toast('El carrito cambió. Revisa antes de pagar.', 'err');
+            location.hash = '#/carrito';
+            return;
+          }
+        } catch (err) {
+          ML._submitting = false;
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.label || 'Confirmar'; }
+          ML.toast('No pudimos verificar disponibilidad. Intenta de nuevo.', 'err');
+          return;
+        }
+      }
       const opts = S.deliveryOptions();
       const chosen = String(fd.get('delivery') || '');
       S.setDelivery(opts.indexOf(chosen) > -1 ? chosen : (opts[0] || 'express'));
@@ -1258,6 +1295,9 @@
         }
       }
       const order = S.createOrder(customer, String(fd.get('pay') || 'pagomovil'));
+      ML._lastFirma = firma;
+      ML._lastOrderAt = Date.now();
+      ML._submitting = false;
       if (ML.SB && ML.SB.enabled) {
         try { await ML.SB.createOrder(order); } catch (err) { console.warn('pedido local, fallo remoto:', err.message); }
         try { await ML.SB.rest('rpc/record_order_costs', { method: 'POST', body: { p_ref: order.ref } }); } catch (err) {}

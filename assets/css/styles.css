@@ -1102,3 +1102,13 @@ ul, ol { margin: 0; }
 .smart-stats { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; }
 .smart-stats .smart__row span { color: var(--muted); font-size: 11px; }
 .smart-stats .smart__row strong { font-size: 12px; }
+
+.quote-note { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 3px; font-size: 10.5px; color: var(--muted); background: var(--surface); }
+.quote-note strong { color: var(--ink); font-weight: 500; }
+.quote-note svg { width: 13px; height: 13px; }
+.pay-status { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 99px; margin-bottom: 10px; }
+.pay-status--wait { background: var(--sand); color: var(--ink); }
+.pay-status--ok { background: #e3f2e6; color: #1e6b35; }
+.pay-status svg { width: 12px; height: 12px; }
+
+.lock__note { display: block; margin-top: 6px; font-size: 9.5px; line-height: 1.5; color: var(--muted); max-width: 220px; }
