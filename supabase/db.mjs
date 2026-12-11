@@ -1,0 +1,116 @@
+﻿/* =========================================================
+   TRAEVOO — migraciones y semilla
+   Uso:
+     $env:SUPABASE_DB_PASSWORD="..."      (PowerShell)
+     node supabase/db.mjs schema
+     node supabase/db.mjs seed
+   Nunca escribas la contraseña en un archivo.
+   ========================================================= */
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import pg from 'pg';
+import { loadEnv } from './env.mjs';
+
+loadEnv();
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+const REF = process.env.SUPABASE_PROJECT_REF || 'kvaltsoikkxmcgfrprfv';
+const PASSWORD = process.env.SUPABASE_DB_PASSWORD;
+const HOST = process.env.SUPABASE_POOLER_HOST || 'aws-0-us-east-2.pooler.supabase.com';
+const PORT = Number(process.env.SUPABASE_POOLER_PORT || 5432);
+
+if (!PASSWORD) {
+  console.error('Falta SUPABASE_DB_PASSWORD en el entorno.');
+  process.exit(1);
+}
+
+const client = new pg.Client({
+  host: HOST,
+  port: PORT,
+  user: 'postgres.' + REF,
+  password: PASSWORD,
+  database: 'postgres',
+  ssl: { rejectUnauthorized: false },
+  connectionTimeoutMillis: 15000
+});
+
+/* Carga el catálogo desde assets/js/data.js sin duplicarlo */
+async function loadCatalog() {
+  const src = await readFile(join(__dirname, '..', 'assets', 'js', 'data.js'), 'utf8');
+  const ML = {};
+  const win = { ML };
+  const fn = new Function('window', 'ML', src + '\nreturn window.ML;');
+  const out = fn(win, ML);
+  return out.PRODUCTS || [];
+}
+
+async function runSchema() {
+  const sql = await readFile(join(__dirname, 'schema.sql'), 'utf8');
+  await client.query(sql);
+  console.log('esquema aplicado');
+}
+
+async function runOps() {
+  const sql = await readFile(join(__dirname, 'ops.sql'), 'utf8');
+  await client.query(sql);
+  console.log('storage, cola, errores y cron aplicados');
+}
+
+async function runSeed() {
+  const products = await loadCatalog();
+  const cols = ['id', 'slug', 'brand', 'title', 'subtitle', 'category', 'condition', 'availability',
+    'price_eur', 'compare_eur', 'image_url', 'specs', 'deliveries', 'featured', 'tags', 'active', 'sort_order'];
+
+  let i = 0;
+  for (const p of products) {
+    i++;
+    const values = [
+      p.id, p.slug, p.brand, p.title, p.sub || null, p.cat, p.cond || null, p.availability || 'bajo-pedido',
+      p.price, p.compare || null, p.img || null, JSON.stringify(p.specs || []),
+      p.delivery || ['express', 'smart'], !!p.featured, p.tags || [], (p.availability !== 'agotado'), i
+    ];
+    const placeholders = values.map((_, k) => '$' + (k + 1)).join(',');
+    await client.query(
+      `insert into public.products (${cols.join(',')}) values (${placeholders})
+       on conflict (id) do update set
+         slug=excluded.slug, brand=excluded.brand, title=excluded.title, subtitle=excluded.subtitle,
+         category=excluded.category, condition=excluded.condition, availability=excluded.availability,
+         price_eur=excluded.price_eur, compare_eur=excluded.compare_eur, image_url=excluded.image_url,
+         specs=excluded.specs, deliveries=excluded.deliveries, featured=excluded.featured,
+         tags=excluded.tags, active=excluded.active, sort_order=excluded.sort_order`,
+      values
+    );
+    if (p.cost) {
+      await client.query(
+        `insert into public.supplier_costs (product_id, supplier, cost_eur, supplier_url, note)
+         values ($1,$2,$3,$4,$5)
+         on conflict (product_id, supplier) do update set cost_eur=excluded.cost_eur, supplier_url=excluded.supplier_url`,
+        [p.id, (p.supplier && p.supplier.name) || 'Proveedor', p.cost, (p.supplier && p.supplier.url) || null, (p.supplier && p.supplier.note) || null]
+      );
+    }
+  }
+  console.log(`semilla aplicada: ${products.length} productos`);
+}
+
+async function main() {
+  const cmd = process.argv[2] || 'schema';
+  await client.connect();
+  try {
+    if (cmd === 'schema') await runSchema();
+    else if (cmd === 'ops') await runOps();
+    else if (cmd === 'seed') await runSeed();
+    else if (cmd === 'reset') {
+      await client.query('drop table if exists public.favorites, public.orders, public.requests, public.newsletter, public.profiles, public.supplier_costs, public.products, public.admins cascade;');
+      console.log('tablas eliminadas');
+    } else {
+      console.error('Comando no válido: ' + cmd);
+      process.exitCode = 1;
+    }
+  } finally {
+    await client.end();
+  }
+}
+
+main().catch((e) => { console.error('ERROR:', e.message); process.exit(1); });

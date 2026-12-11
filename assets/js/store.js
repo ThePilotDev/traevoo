@@ -1,0 +1,218 @@
+/* =========================================================
+   TRAEVOO — estado del cliente
+   Carrito, favoritos, cuenta, pedidos y solicitudes.
+   En producción esto vive en Supabase (ver README).
+   ========================================================= */
+(function () {
+  const KEY = 'traevoo.state.v1';
+  const USERS = 'traevoo.users.v1';
+
+  const blank = () => ({
+    cart: [], favs: [], orders: [], requests: [], user: null, extra: [],
+    profile: { phone: '', city: '', address: '' },
+    delivery: 'express', coupon: null, checkout: null
+  });
+
+  function read(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function write(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  /* Disponibilidad comercial: el máximo de unidades que se pueden pedir. */
+  ML.AVAIL = {
+    inmediata:    { label: 'Entrega inmediata',      tone: 'ok',   max: 3 },
+    limitada:     { label: 'Disponibilidad limitada', tone: 'warn', max: 2 },
+    'bajo-pedido':{ label: 'Disponible bajo pedido',  tone: 'soft', max: 5 },
+    agotado:      { label: 'Temporalmente agotado',   tone: 'off',  max: 0 }
+  };
+
+  /* Estados reales del pedido, en orden. */
+  ML.STATUSES = [
+    { key: 'recibido',    label: 'Pedido recibido',        note: 'Recibimos tu pedido y los datos de entrega.' },
+    { key: 'pagado',      label: 'Pago confirmado',        note: 'Verificamos el pago en bolívares.' },
+    { key: 'comprado',    label: 'Compra confirmada',      note: 'Aseguramos las piezas con nuestro proveedor.' },
+    { key: 'preparando',  label: 'Preparando tu pedido',   note: 'Consolidamos y revisamos cada artículo.' },
+    { key: 'transito',    label: 'En tránsito internacional', note: 'Tu pedido viene en camino a Venezuela.' },
+    { key: 'en-venezuela',label: 'Recibido en Venezuela',  note: 'Llegó a nuestro centro de distribución.' },
+    { key: 'distribucion',label: 'En distribución nacional', note: 'Va camino a tu dirección.' },
+    { key: 'entregado',   label: 'Entregado',              note: '¡Disfrútalo!' }
+  ];
+
+  const Store = {
+    state: Object.assign(blank(), read(KEY, {})),
+    _subs: [],
+
+    save() { write(KEY, this.state); this._subs.forEach((fn) => fn()); },
+    onChange(fn) { this._subs.push(fn); },
+
+    /* ---------- catálogo ---------- */
+    all() {
+      const base = (ML.remoteCatalog && ML.remoteCatalog.length) ? ML.remoteCatalog : ML.PRODUCTS;
+      return base.concat(this.state.extra || []);
+    },
+    setCatalog(list) { if (list && list.length) ML.remoteCatalog = list; },
+    allOrders() {
+      const local = this.state.orders || [];
+      const remote = (ML.remoteOrders || []).filter((r) => !local.some((l) => l.ref === r.ref));
+      return local.concat(remote);
+    },
+    byId(id) { return this.all().find((p) => p.id === id) || null; },
+    bySlug(slug) { return this.all().find((p) => p.slug === slug) || null; },
+    maxQty(p) {
+      const a = ML.AVAIL[p.availability] || ML.AVAIL['bajo-pedido'];
+      return a.max;
+    },
+    isAvailable(p) { return this.maxQty(p) > 0; },
+
+    /* ---------- carrito ---------- */
+    cartLines() {
+      return (this.state.cart || [])
+        .map((l) => { const p = this.byId(l.id); return p ? { p, qty: l.qty } : null; })
+        .filter(Boolean);
+    },
+    cartCount() { return (this.state.cart || []).reduce((a, l) => a + l.qty, 0); },
+    add(id, qty) {
+      const p = this.byId(id);
+      if (!p || !this.isAvailable(p)) return false;
+      const max = this.maxQty(p);
+      const line = this.state.cart.find((l) => l.id === id);
+      if (line) line.qty = Math.min(max, line.qty + (qty || 1));
+      else this.state.cart.push({ id, qty: Math.min(max, qty || 1) });
+      this.save();
+      return true;
+    },
+    setQty(id, qty) {
+      const p = this.byId(id);
+      if (!p) return;
+      const max = Math.max(1, this.maxQty(p));
+      const line = this.state.cart.find((l) => l.id === id);
+      if (!line) return;
+      line.qty = Math.max(1, Math.min(max, qty));
+      this.save();
+    },
+    remove(id) {
+      this.state.cart = this.state.cart.filter((l) => l.id !== id);
+      this.save();
+    },
+    clearCart() { this.state.cart = []; this.save(); },
+    setDelivery(key) { this.state.delivery = key; this.save(); },
+    setCoupon(code) {
+      const c = ML.CONFIG.coupon;
+      if (!code) { this.state.coupon = null; this.save(); return false; }
+      if (code.trim().toUpperCase() === c.code) {
+        this.state.coupon = { code: c.code, off: c.off };
+        this.save();
+        return true;
+      }
+      return false;
+    },
+
+    totals() {
+      const lines = this.cartLines();
+      const subtotal = lines.reduce((a, l) => a + l.p.price * l.qty, 0);
+      const off = this.state.coupon ? subtotal * this.state.coupon.off : 0;
+      const key = this.state.delivery || 'express';
+      const def = ML.CONFIG.delivery[key] || ML.CONFIG.delivery.express;
+      let shipping = def.price;
+      const free = key === 'express' && subtotal - off >= ML.CONFIG.freeDeliveryFrom;
+      if (free) shipping = 0;
+      const total = Math.max(0, subtotal - off + shipping);
+      const rate = ML.FX.applied;
+      return {
+        lines, subtotal, off, shipping, deliveryKey: key, free,
+        total, rate, totalBs: total * rate, count: lines.reduce((a, l) => a + l.qty, 0),
+        coupon: this.state.coupon
+      };
+    },
+
+    /* ---------- favoritos ---------- */
+    isFav(id) { return (this.state.favs || []).indexOf(id) > -1; },
+    toggleFav(id) {
+      const i = this.state.favs.indexOf(id);
+      if (i > -1) this.state.favs.splice(i, 1); else this.state.favs.push(id);
+      this.save();
+      return this.isFav(id);
+    },
+
+    /* ---------- cuenta ---------- */
+    login(email, name) {
+      this.state.user = { email, name: name || email.split('@')[0], at: new Date().toISOString() };
+      this.save();
+      return this.state.user;
+    },
+    logout() { this.state.user = null; this.save(); },
+    saveProfile(patch) { Object.assign(this.state.profile, patch); this.save(); },
+
+    registerUser(user) {
+      const users = read(USERS, []);
+      if (!users.find((u) => u.email === user.email)) { users.push(user); write(USERS, users); }
+    },
+    findUser(email, pass) {
+      const users = read(USERS, []);
+      return users.find((u) => u.email.toLowerCase() === String(email).toLowerCase() && u.pass === pass) || null;
+    },
+
+    /* ---------- pedidos ---------- */
+    ref() {
+      const abc = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+      let s = '';
+      for (let i = 0; i < 5; i++) s += abc[Math.floor(Math.random() * abc.length)];
+      return 'TRV-' + s;
+    },
+    createOrder(customer, pay) {
+      const t = this.totals();
+      const lock = this.state.checkout;
+      const lockedRate = lock && lock.exp && lock.exp > Date.now() ? lock.rate : null;
+      const rate = lockedRate || t.rate;
+      const order = {
+        ref: this.ref(),
+        at: new Date().toISOString(),
+        items: t.lines.map((l) => ({ id: l.p.id, title: l.p.title, brand: l.p.brand, img: l.p.img, price: l.p.price, qty: l.qty, availability: l.p.availability })),
+        subtotal: t.subtotal, off: t.off, shipping: t.shipping, deliveryKey: t.deliveryKey,
+        total: t.total, rate: rate, totalBs: t.total * rate,
+        coupon: this.state.coupon ? this.state.coupon.code : null,
+        customer, pay, status: 'recibido',
+        history: [{ key: 'recibido', at: new Date().toISOString() }]
+      };
+      this.state.orders.unshift(order);
+      this.clearCart();
+      this.state.coupon = null;
+      this.state.checkout = null;
+      this.save();
+      return order;
+    },
+    order(ref) { return (this.state.orders || []).find((o) => o.ref === String(ref).toUpperCase()) || null; },
+
+    /* ---------- solicitudes ---------- */
+    addRequest(data) {
+      const r = Object.assign({ id: 'REQ-' + Date.now().toString(36).toUpperCase(), at: new Date().toISOString(), status: 'nueva' }, data);
+      this.state.requests.unshift(r);
+      this.save();
+      return r;
+    },
+    removeRequest(id) {
+      this.state.requests = this.state.requests.filter((r) => r.id !== id);
+      this.save();
+    },
+
+    /* ---------- panel ---------- */
+    addExtra(product) {
+      this.state.extra.unshift(product);
+      this.save();
+    },
+    removeExtra(id) {
+      this.state.extra = this.state.extra.filter((p) => p.id !== id);
+      this.save();
+    }
+  };
+
+  ML.Store = Store;
+  ML.fmtRate = function (n) {
+    return new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+  };
+})();

@@ -1,0 +1,17 @@
+{
+  "name": "traevoo",
+  "private": true,
+  "type": "module",
+  "description": "Tienda Traevoo. Sitio estático + Supabase.",
+  "scripts": {
+    "dev": "node serve.mjs",
+    "build": "node tools/build.mjs --env=production",
+    "build:staging": "node tools/build.mjs --env=staging",
+    "deploy": "npm run build && npx wrangler pages deploy dist --project-name traevoo --commit-dirty=true",
+    "deploy:staging": "npm run build:staging && npx wrangler pages deploy dist --project-name traevoo-staging --commit-dirty=true",
+    "rollback": "node tools/rollback.mjs",
+    "backup": "node supabase/backup.mjs",
+    "restore": "node supabase/restore.mjs",
+    "test": "node tools/test.mjs"
+  }
+}

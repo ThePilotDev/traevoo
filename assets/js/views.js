@@ -1,0 +1,1021 @@
+﻿/* =========================================================
+   TRAEVOO — vistas
+   ========================================================= */
+(function () {
+  const C = ML.CONFIG;
+  const S = ML.Store;
+  const F = ML.FX;
+  const ico = ML.icon;
+  const esc = ML.esc;
+  const eur = ML.fmtEUR;
+  const bs = ML.fmtBs;
+  const rate = ML.fmtRate;
+
+  const AVAIL = ML.AVAIL;
+  const SHORT = { inmediata: 'Entrega inmediata', limitada: 'Stock limitado', 'bajo-pedido': 'Bajo pedido', agotado: 'Agotado' };
+
+  const availOf = (p) => AVAIL[p.availability] || AVAIL['bajo-pedido'];
+  const delivKeys = (p) => (p.delivery || []).filter((k) => C.delivery[k] && !C.delivery[k].disabled);
+  const delivText = (p) => delivKeys(p).map((k) => C.delivery[k].label.replace('Traevoo ', '')).join(' · ');
+
+  /* ---------- piezas compartidas ---------- */
+
+  function card(p, opts) {
+    const fav = S.isFav(p.id);
+    const soldout = !S.isAvailable(p);
+    const showRef = opts && opts.ref;
+    return '<article class="card' + (soldout ? ' card--off' : '') + '">' +
+      '<div class="card__media">' +
+        '<a href="#/p/' + p.slug + '" aria-label="' + esc(p.brand + ' ' + p.title) + '"><img src="' + p.img + '" alt="' + esc(p.brand + ' ' + p.title) + '" loading="lazy"></a>' +
+        '<button class="card__fav' + (fav ? ' is-on' : '') + '" data-action="fav" data-id="' + p.id + '" aria-label="Guardar ' + esc(p.title) + '" aria-pressed="' + fav + '">' + ico('heart') + '</button>' +
+        (soldout ? '<span class="card__flag">Agotado</span>' : '') +
+      '</div>' +
+      '<div class="card__body">' +
+        '<span class="card__brand">' + esc(p.brand) + '</span>' +
+        '<h3><a href="#/p/' + p.slug + '">' + esc(p.title) + '</a></h3>' +
+        '<p class="card__meta">' + esc(p.cond) + ' <i>·</i> ' + SHORT[p.availability] + '</p>' +
+        '<div class="card__price">' +
+          '<span class="card__eur">' + eur(p.price) + '</span>' +
+          (showRef && p.compare ? '<span class="card__ref">Ref. ' + eur(p.compare) + '</span>' : '') +
+          '<span class="card__bs">' + bs(F.bs(p.price)) + '</span>' +
+        '</div>' +
+        '<p class="card__deliv">' + delivText(p) + '</p>' +
+      '</div>' +
+      (soldout ? '' : '<button class="card__add" data-action="add" data-id="' + p.id + '" aria-label="Añadir ' + esc(p.title) + ' al carrito">' + ico('plus') + '</button>') +
+    '</article>';
+  }
+
+  function grid(list, cls, opts) {
+    return '<div class="grid-cards ' + (cls || '') + '">' + list.map((p) => card(p, opts)).join('') + '</div>';
+  }
+
+  function secHead(num, title, href, cta, blurb) {
+    return '<div class="sec-head">' +
+      '<div class="sec-head__main"><span class="sec-num">' + num + '</span><div>' +
+        '<h2 class="sec-title">' + title + '</h2>' +
+        (blurb ? '<p class="sec-blurb">' + blurb + '</p>' : '') +
+      '</div></div>' +
+      (href ? '<a class="sec-link" href="' + href + '">' + (cta || 'Ver todo') + ' ' + ico('arrow') + '</a>' : '') +
+    '</div>';
+  }
+
+  function faqList(items) {
+    return '<div class="faq">' + items.map((it, i) =>
+      '<details class="faq__item"' + (i === 0 ? ' open' : '') + '>' +
+        '<summary><span>' + it.q + '</span>' + ico('plus', 'faq__x') + '</summary>' +
+        '<div class="faq__a"><p>' + it.a + '</p></div>' +
+      '</details>').join('') + '</div>';
+  }
+
+  const FAQ = [
+    { q: '¿Los productos son nuevos?', a: 'Depende de la pieza y está indicado en cada ficha: nuevo, como nuevo, reacondicionado o usado en buen estado. Si la condición no aparece clara, escríbenos antes de comprar y te enviamos fotos reales del artículo.' },
+    { q: '¿Cuánto tarda en llegar mi pedido?', a: 'Con Traevoo Express, entre 7 y 10 días hábiles. Con Traevoo Smart, entre 18 y 25. El plazo empieza a contar desde que confirmamos el pago y la disponibilidad del producto.' },
+    { q: '¿Cómo pago?', a: 'En bolívares por Pago Móvil o transferencia, y también con Binance (USDT) o Zelle. El total se calcula a la tasa BCV del día y queda bloqueado por 20 minutos mientras completas el pago.' },
+    { q: '¿Qué pasa si un producto no está disponible?', a: 'Antes de procesar el pago verificamos la disponibilidad. Si ya no está, te lo decimos el mismo día y eliges entre reembolso total o una alternativa equivalente. Nunca enviamos algo distinto sin tu aprobación.' },
+    { q: '¿Puedo devolverlo?', a: 'Sí, si el producto no coincide con lo publicado o llega dañado. Tienes 48 horas desde la entrega para reportarlo con fotos. Abrimos el caso y te reembolsamos o reemplazamos. Los detalles están en la política de devoluciones.' },
+    { q: '¿Hay garantía?', a: 'Todos los productos tienen garantía Traevoo de 30 días por defectos de funcionamiento, además de la garantía del fabricante cuando aplica. Las piezas reacondicionadas indican su propio plazo en la ficha.' }
+  ];
+
+  const V = {};
+
+  /* =======================================================
+     INICIO
+     ======================================================= */
+  V.home = function () {
+    const all = S.all();
+    const nuevos = all.filter((p) => p.tags && p.tags.indexOf('nuevo') > -1).slice(0, 4);
+    const featured = all.filter((p) => p.featured).slice(0, 4);
+    const ofertas = all.filter((p) => p.compare > p.price).sort((a, b) => (b.compare - b.price) - (a.compare - a.price)).slice(0, 4);
+    const heroA = S.byId('sony-wh1000xm4') || all[0];
+    const heroB = S.byId('nike-air-max-90') || all[1];
+    const heroC = S.byId('apple-watch-se') || all[2];
+    const brands = ['Sony', 'Apple', 'Nike', 'DJI', 'LEGO', 'Dyson', 'JBL', 'Polaroid', 'Ray-Ban', 'Fjällräven'];
+
+    const html =
+      '<section class="hero">' +
+        '<div class="container hero__grid">' +
+          '<div class="hero__copy">' +
+            '<p class="eyebrow">Nueva selección · Diciembre 2026</p>' +
+            '<h1 class="hero__title">Lo difícil<br>de encontrar,<br><em>más fácil</em><br>de comprar.</h1>' +
+            '<p class="hero__sub">Grandes marcas, descubrimientos inesperados y productos que merecen estar más cerca de ti.</p>' +
+            '<div class="hero__cta">' +
+              '<a class="btn btn--primary" href="#/tienda">Explorar tienda</a>' +
+              '<a class="btn btn--line" href="#/novedades">Descubrir novedades</a>' +
+            '</div>' +
+            '<ul class="hero__notes"><li>Entrega Express o Smart</li><li>Pago en bolívares</li><li>Garantía Traevoo</li></ul>' +
+          '</div>' +
+          '<div class="hero__media">' +
+            '<figure class="hero__shot hero__shot--a"><a href="#/p/' + heroA.slug + '"><img src="' + heroA.img + '" alt="' + esc(heroA.brand + ' ' + heroA.title) + '"></a>' +
+              '<figcaption><span>' + esc(heroA.brand + ' ' + heroA.title) + '</span><span>' + eur(heroA.price) + '</span></figcaption></figure>' +
+            '<figure class="hero__shot hero__shot--b"><a href="#/p/' + heroB.slug + '"><img src="' + heroB.img + '" alt="' + esc(heroB.brand + ' ' + heroB.title) + '"></a></figure>' +
+            '<figure class="hero__shot hero__shot--c"><a href="#/p/' + heroC.slug + '"><img src="' + heroC.img + '" alt="' + esc(heroC.brand + ' ' + heroC.title) + '"></a></figure>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+
+      '<div class="brands"><div class="container brands__in">' +
+        brands.map((b) => '<span>' + b + '</span>').join('') +
+      '</div></div>' +
+
+      '<section class="section container">' +
+        secHead('01', 'Recién llegado', '#/novedades', 'Ver novedades') +
+        grid(nuevos) +
+      '</section>' +
+
+      '<section class="feature">' +
+        '<div class="container feature__grid">' +
+          '<div class="feature__copy">' +
+            '<p class="eyebrow">La selección</p>' +
+            '<h2 class="feature__title">No vendemos todo.<br>Vendemos lo que <em>vale la pena</em>.</h2>' +
+            '<p class="feature__text">Cada pieza entra al catálogo por una razón: calidad comprobada, un precio que tiene sentido y disponibilidad real. Si no la usaríamos nosotros, no está aquí.</p>' +
+            '<a class="sec-link" href="#/tienda">Ver el catálogo ' + ico('arrow') + '</a>' +
+          '</div>' +
+          '<figure class="feature__media"><img src="assets/img/camera.jpg" alt="Cámara Sony Alpha" loading="lazy"></figure>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="section container">' +
+        secHead('02', 'Ofertas seleccionadas', '#/ofertas', 'Ver ofertas', 'Precios de referencia del fabricante. Sin urgencias inventadas.') +
+        grid(ofertas) +
+      '</section>' +
+
+      '<section class="section container">' +
+        secHead('03', 'Categorías', '#/categorias', 'Todas las categorías') +
+        '<div class="cat-grid">' +
+          ML.CATS.map((c) => {
+            const meta = ML.CAT_META[c] || {};
+            const n = all.filter((p) => p.cat === c).length;
+            return '<a class="cat-tile" href="#/tienda?cat=' + encodeURIComponent(c) + '">' +
+              '<img src="' + (meta.img || 'assets/img/placeholder.svg') + '" alt="' + c + '" loading="lazy">' +
+              '<span class="cat-tile__body"><span class="cat-tile__name">' + c + '</span><span class="cat-tile__n">' + n + ' piezas</span></span>' +
+            '</a>';
+          }).join('') +
+        '</div>' +
+      '</section>' +
+
+      '<section class="section container">' +
+        secHead('04', 'Selecciones', null, null, 'Tres formas de empezar si no sabes por dónde.') +
+        '<div class="coll-grid">' +
+          ML.COLLECTIONS.map((col) => {
+            const items = col.ids.map((id) => S.byId(id)).filter(Boolean);
+            return '<a class="coll" href="#/c/' + col.id + '">' +
+              '<span class="coll__imgs">' + items.map((p) => '<img src="' + p.img + '" alt="' + esc(p.title) + '" loading="lazy">').join('') + '</span>' +
+              '<span class="coll__body"><h3>' + col.title + '</h3><p>' + col.blurb + '</p><span class="coll__link">Ver selección ' + ico('arrow') + '</span></span>' +
+            '</a>';
+          }).join('') +
+        '</div>' +
+      '</section>' +
+
+      '<section class="section container">' +
+        '<div class="values">' +
+          '<div class="value"><span class="value__ic">' + ico('tag') + '</span><h3>Selección con criterio</h3><p>Cada producto se elige por calidad, precio y disponibilidad. No llenamos el catálogo por llenarlo.</p></div>' +
+          '<div class="value"><span class="value__ic">' + ico('tag') + '</span><h3>Precio final en bolívares</h3><p>Calculado a la tasa BCV del día y visible desde el primer clic. Sin cargos que aparecen al final.</p></div>' +
+          '<div class="value"><span class="value__ic">' + ico('truck') + '</span><h3>Entrega con seguimiento</h3><p>Express o Smart, con estados reales en tu cuenta. Sabes dónde está tu pedido sin preguntar.</p></div>' +
+          '<div class="value"><span class="value__ic">' + ico('whatsapp') + '</span><h3>Atención de personas</h3><p>WhatsApp directo con alguien que conoce el catálogo. Sin bots con respuestas enlatadas.</p></div>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="section container">' +
+        '<div class="faq-wrap">' +
+          '<div class="faq-intro"><p class="eyebrow">Antes de comprar</p><h2 class="sec-title">Preguntas <em>frecuentes</em></h2><p class="sec-blurb">Si tu duda no está aquí, escríbenos: contestamos en horario de Caracas.</p><a class="btn btn--line" href="' + ML.wa('Hola Traevoo, tengo una pregunta.') + '" data-action="whatsapp" data-msg="Hola Traevoo, tengo una pregunta.">' + ico('whatsapp') + ' Preguntar por WhatsApp</a></div>' +
+          faqList(FAQ.slice(0, 4)) +
+        '</div>' +
+      '</section>' +
+
+      '<section class="news">' +
+        '<div class="container news__in">' +
+          '<div class="news__copy"><p class="eyebrow">Novedades</p><h2 class="news__title">Lo que llega, antes que nadie.</h2><p>Una nota al mes con productos nuevos y ofertas que duran poco.</p></div>' +
+          '<form class="news__form" data-form="newsletter">' +
+            '<label class="sr-only" for="newsMail">Correo</label>' +
+            '<input id="newsMail" type="email" name="email" required placeholder="tu@correo.com">' +
+            '<button class="btn btn--primary" type="submit">Suscribirme</button>' +
+          '</form>' +
+        '</div>' +
+      '</section>';
+
+    return { title: 'Traevoo — Lo difícil de encontrar, más fácil de comprar', html, cleanup: null };
+  };
+
+  /* =======================================================
+     TIENDA / NOVEDADES / OFERTAS
+     ======================================================= */
+  V.shop = function (q, mode) {
+    const cat = q.cat || 'Todas';
+    const term = (q.q || '').trim().toLowerCase();
+    const sort = q.sort || (mode === 'nuevo' ? 'nuevo' : 'destacado');
+
+    let list = S.all().slice();
+    if (mode === 'ofertas') list = list.filter((p) => p.compare > p.price);
+    if (mode === 'nuevo') list = list.slice().sort((a, b) => String(b.added).localeCompare(String(a.added)));
+    if (cat !== 'Todas') list = list.filter((p) => p.cat === cat);
+    if (term) list = list.filter((p) => (p.brand + ' ' + p.title + ' ' + p.sub + ' ' + p.cat).toLowerCase().indexOf(term) > -1);
+
+    if (sort === 'precio-asc') list.sort((a, b) => a.price - b.price);
+    else if (sort === 'precio-desc') list.sort((a, b) => b.price - a.price);
+    else if (sort === 'nuevo') list.sort((a, b) => String(b.added).localeCompare(String(a.added)));
+    else list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+
+    const base = mode === 'ofertas' ? '#/ofertas' : mode === 'nuevo' ? '#/novedades' : '#/tienda';
+    const title = mode === 'ofertas' ? 'Ofertas <em>seleccionadas</em>' : mode === 'nuevo' ? 'Recién <em>llegado</em>' : 'La <em>tienda</em>';
+    const kicker = mode === 'ofertas' ? 'Precios de referencia' : mode === 'nuevo' ? 'Lo último que entró' : 'Catálogo';
+    const sub = mode === 'ofertas'
+      ? 'Piezas con precio por debajo de su referencia de fabricante. Cuando se van, se van: no reponemos a ciegas.'
+      : mode === 'nuevo'
+        ? 'Lo que acaba de entrar al catálogo. Pocas unidades, condiciones verificadas y entrega a toda Venezuela.'
+        : 'Tecnología, calzado, relojes, fotografía y objetos elegidos uno por uno. Precio final en bolívares, entrega Express o Smart.';
+
+    const chipHref = (c) => {
+      const params = [];
+      if (c !== 'Todas') params.push('cat=' + encodeURIComponent(c));
+      if (term) params.push('q=' + encodeURIComponent(q.q));
+      if (sort !== 'destacado') params.push('sort=' + sort);
+      return base + (params.length ? '?' + params.join('&') : '');
+    };
+
+    const html =
+      '<div class="container page-pad">' +
+        '<div class="page-head">' +
+          '<p class="eyebrow">' + kicker + ' · ' + list.length + ' piezas</p>' +
+          '<h1 class="page-title">' + title + '</h1>' +
+          '<p class="page-sub">' + sub + '</p>' +
+        '</div>' +
+        '<div class="shop-bar">' +
+          '<div class="chips" role="tablist" aria-label="Categorías">' +
+            ['Todas'].concat(ML.CATS).map((c) => '<a class="chip' + (c === cat ? ' is-on' : '') + '" href="' + chipHref(c) + '">' + c + '</a>').join('') +
+          '</div>' +
+          '<div class="shop-tools">' +
+            '<form class="shop-search" data-form="shop-search">' +
+              ico('search') +
+              '<input name="q" type="search" value="' + esc(q.q || '') + '" placeholder="Buscar en Traevoo" aria-label="Buscar">' +
+              (cat !== 'Todas' ? '<input type="hidden" name="cat" value="' + esc(cat) + '">' : '') +
+              (mode ? '<input type="hidden" name="mode" value="' + mode + '">' : '') +
+            '</form>' +
+            '<label class="select"><span class="sr-only">Ordenar</span><select data-action="sort" data-base="' + base + '">' +
+              '<option value="destacado"' + (sort === 'destacado' ? ' selected' : '') + '>Destacados</option>' +
+              '<option value="nuevo"' + (sort === 'nuevo' ? ' selected' : '') + '>Recién llegado</option>' +
+              '<option value="precio-asc"' + (sort === 'precio-asc' ? ' selected' : '') + '>Precio: menor</option>' +
+              '<option value="precio-desc"' + (sort === 'precio-desc' ? ' selected' : '') + '>Precio: mayor</option>' +
+            '</select>' + ico('chevron') + '</label>' +
+          '</div>' +
+        '</div>' +
+
+        (list.length ? grid(list, '', mode === 'ofertas' ? { ref: true } : null) :
+          '<div class="empty"><span class="empty__mark">' + ico('search') + '</span><h2>Nada por aquí todavía</h2><p>No encontramos piezas con ese filtro. Prueba con otra categoría o pídenos algo concreto.</p><a class="btn btn--primary" href="#/solicitar">Solicitar un producto</a></div>') +
+
+        '<div class="shop-foot">' +
+          '<p class="muted">' + ico('search') + ' ¿No lo encuentras? Cuéntanos qué buscas y lo conseguimos.</p>' +
+          '<a class="sec-link" href="#/solicitar">Solicitar un producto ' + ico('arrow') + '</a>' +
+        '</div>' +
+      '</div>';
+
+    return { title: (mode === 'ofertas' ? 'Ofertas' : mode === 'nuevo' ? 'Novedades' : 'Tienda') + ' — Traevoo', html, cleanup: null };
+  };
+
+  /* =======================================================
+     CATEGORÍAS
+     ======================================================= */
+  V.categories = function () {
+    const all = S.all();
+    const html =
+      '<div class="container page-pad">' +
+        '<div class="page-head"><p class="eyebrow">Explorar</p><h1 class="page-title">Categorías</h1><p class="page-sub">Ocho territorios, una misma regla: solo entra lo que vale la pena.</p></div>' +
+        '<div class="cat-grid cat-grid--big">' +
+          ML.CATS.map((c) => {
+            const meta = ML.CAT_META[c] || {};
+            const n = all.filter((p) => p.cat === c).length;
+            return '<a class="cat-tile cat-tile--big" href="#/tienda?cat=' + encodeURIComponent(c) + '">' +
+              '<img src="' + (meta.img || '') + '" alt="' + c + '" loading="lazy">' +
+              '<span class="cat-tile__body"><span class="cat-tile__name">' + c + '</span><span class="cat-tile__blurb">' + (meta.blurb || '') + '</span><span class="cat-tile__n">' + n + ' piezas</span></span>' +
+            '</a>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    return { title: 'Categorías — Traevoo', html, cleanup: null };
+  };
+
+  /* =======================================================
+     COLECCIÓN
+     ======================================================= */
+  V.collection = function (q) {
+    const col = ML.COLLECTIONS.find((c) => c.id === q.id);
+    if (!col) return { title: 'No encontrado — Traevoo', html: '<div class="container page-pad"><div class="empty"><h2>Esa selección no existe</h2><a class="btn btn--primary" href="#/tienda">Ir a la tienda</a></div></div>', cleanup: null };
+    const items = col.ids.map((id) => S.byId(id)).filter(Boolean);
+    return {
+      title: col.title + ' — Traevoo',
+      html: '<div class="container page-pad"><div class="page-head"><p class="eyebrow">Selección</p><h1 class="page-title">' + col.title + '</h1><p class="page-sub">' + col.blurb + '</p></div>' + grid(items) + '</div>',
+      cleanup: null
+    };
+  };
+
+  /* =======================================================
+     PRODUCTO
+     ======================================================= */
+  V.product = function (q) {
+    const p = S.bySlug(q.slug);
+    if (!p) {
+      return { title: 'No encontrado — Traevoo', html: '<div class="container page-pad"><div class="empty"><span class="empty__mark">' + ico('search') + '</span><h2>Esa pieza ya no está</h2><p>Puede que se haya agotado. Mira lo que hay hoy en la tienda.</p><a class="btn btn--primary" href="#/tienda">Ir a la tienda</a></div></div>', cleanup: null };
+    }
+    const fav = S.isFav(p.id);
+    const a = availOf(p);
+    const soldout = !S.isAvailable(p);
+    const related = S.all().filter((x) => x.id !== p.id && x.cat === p.cat).concat(S.all().filter((x) => x.id !== p.id && x.cat !== p.cat)).slice(0, 4);
+    const delivs = delivKeys(p);
+    const now = C.delivery.now;
+
+    const html =
+      '<div class="container">' +
+        '<nav class="crumbs" aria-label="Ruta"><a href="#/">Inicio</a><span>/</span><a href="#/tienda">Tienda</a><span>/</span><a href="#/tienda?cat=' + encodeURIComponent(p.cat) + '">' + p.cat + '</a><span>/</span><span class="crumbs__now">' + esc(p.brand + ' ' + p.title) + '</span></nav>' +
+
+        '<div class="pdp">' +
+          '<div class="pdp__gallery">' +
+            '<div class="gallery" id="gallery">' +
+              '<div class="gallery__main" id="galleryMain"><img src="' + p.img + '" alt="' + esc(p.brand + ' ' + p.title) + '"></div>' +
+              '<div class="gallery__thumbs">' +
+                '<button class="thumb is-on" data-thumb="0" aria-label="Vista principal"><img src="' + p.img + '" alt=""></button>' +
+                '<button class="thumb" data-thumb="1" aria-label="Detalle"><img src="' + p.img + '" alt="" class="is-crop"></button>' +
+                '<button class="thumb" data-thumb="2" aria-label="Otro detalle"><img src="' + p.img + '" alt="" class="is-crop2"></button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="pdp__info">' +
+            '<div class="pdp__top"><span class="pdp__brand">' + esc(p.brand) + '</span><span class="pdp__cat">' + esc(p.cat) + '</span></div>' +
+            '<h1 class="pdp__title">' + esc(p.brand) + ' ' + esc(p.title) + '</h1>' +
+            '<p class="pdp__sub">' + esc(p.sub) + '</p>' +
+
+            '<div class="pdp__status"><span class="dot-tone dot-tone--' + a.tone + '"></span>' + a.label + '<i>·</i>' + esc(p.cond) + '</div>' +
+
+            '<div class="pdp__price">' +
+              '<div class="pdp__price-row"><span class="pdp__eur">' + eur(p.price) + '</span>' + (p.compare ? '<span class="pdp__ref">Ref. ' + eur(p.compare) + '</span>' : '') + '</div>' +
+              '<div class="pdp__bs">' + bs(F.bs(p.price)) + '</div>' +
+              '<div class="pdp__rate">' + ico('tag') + ' Tasa BCV del ' + ML.dateLong(F.rate ? F.rate.at : Date.now()) + ' · ' + rate(F.applied) + ' Bs/€' + (p.compare ? ' · Referencia del fabricante: ' + eur(p.compare) : '') + '</div>' +
+            '</div>' +
+
+            '<div class="pdp__deliv">' +
+              delivs.map((k) => {
+                const d = C.delivery[k];
+                return '<div class="deliv-opt"><span class="deliv-opt__ic">' + ico(d.icon) + '</span><span class="deliv-opt__body"><strong>' + d.label + '</strong><small>' + d.days + ' · ' + eur(d.price) + '</small></span></div>';
+              }).join('') +
+              (now ? '<div class="deliv-opt is-off"><span class="deliv-opt__ic">' + ico(now.icon) + '</span><span class="deliv-opt__body"><strong>' + now.label + '</strong><small>Próximamente · inventario en Venezuela</small></span></div>' : '') +
+            '</div>' +
+
+            (soldout
+              ? '<div class="pdp__soldout">' + ico('clock') + '<div><strong>Temporalmente agotado</strong><p>Escríbenos y te avisamos cuando vuelva, o buscamos una alternativa.</p></div></div>'
+              : '<div class="pdp__actions">' +
+                  '<div class="qty"><button type="button" data-action="pdp-qty" data-id="' + p.id + '" data-delta="-1" aria-label="Quitar uno">' + ico('minus') + '</button><span id="pdpQty">1</span><button type="button" data-action="pdp-qty" data-id="' + p.id + '" data-delta="1" aria-label="Añadir uno">' + ico('plus') + '</button></div>' +
+                  '<button class="btn btn--primary btn--grow" data-action="add" data-id="' + p.id + '" data-qty-target="pdpQty">Añadir al carrito</button>' +
+                  '<button class="btn-icon' + (fav ? ' is-on' : '') + '" data-action="fav" data-id="' + p.id + '" aria-label="Guardar" aria-pressed="' + fav + '">' + ico('heart') + '</button>' +
+                '</div>') +
+
+            '<div class="pdp__promise">' +
+              '<span>' + ico('shield') + 'Garantía Traevoo de 30 días</span>' +
+              '<span>' + ico('truck') + 'Seguimiento en tu cuenta</span>' +
+              '<span>' + ico('lock') + 'Pago en bolívares verificado</span>' +
+            '</div>' +
+
+            '<div class="accordion">' +
+              '<details open><summary>Especificaciones' + ico('plus') + '</summary><div class="accordion__body"><ul class="specs">' + p.specs.map((s) => '<li>' + ico('check') + esc(s) + '</li>').join('') + '</ul></div></details>' +
+              '<details><summary>Condición y procedencia' + ico('plus') + '</summary><div class="accordion__body"><p><strong>' + esc(p.cond) + '.</strong> Producto importado, revisado por Traevoo antes de enviarse. La ficha indica la condición exacta; si necesitas fotos reales de la pieza, pídelas por WhatsApp antes de comprar.</p><p>Disponibilidad: ' + a.label.toLowerCase() + '. Confirmamos existencias antes de procesar el pago.</p></div></details>' +
+              '<details><summary>Entrega' + ico('plus') + '</summary><div class="accordion__body"><p>Preparamos tu pedido y lo enviamos con el servicio que elijas en el checkout. ' + delivs.map((k) => C.delivery[k].label + ': ' + C.delivery[k].days).join('. ') + '. Te avisamos en cada cambio de estado desde tu cuenta.</p></div></details>' +
+              '<details><summary>Garantía y devoluciones' + ico('plus') + '</summary><div class="accordion__body"><p>Garantía Traevoo de 30 días por defectos de funcionamiento. Si el producto no coincide con lo publicado o llega dañado, tienes 48 horas desde la entrega para reportarlo con fotos y lo resolvemos con reembolso o reemplazo.</p></div></details>' +
+            '</div>' +
+
+            '<div class="pdp__note">' + ico('check2') + '<p>Seleccionado por Traevoo. Se trae especialmente para ti, por eso la disponibilidad es <strong>' + a.label.toLowerCase() + '</strong>.</p></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<section class="section">' + secHead('—', 'También te puede gustar', '#/tienda', 'Ver todo') + grid(related) + '</section>' +
+      '</div>' +
+      (soldout ? '' :
+        '<div class="buybar"><div class="buybar__info"><span>' + esc(p.brand + ' ' + p.title) + '</span><strong>' + eur(p.price) + ' · ' + bs(F.bs(p.price)) + '</strong></div><button class="btn btn--primary" data-action="add" data-id="' + p.id + '">Añadir</button></div>');
+
+    function mount() {
+      const g = document.getElementById('gallery');
+      const bar = document.querySelector('.buybar');
+      let onScroll = null;
+      if (bar) {
+        bar.style.display = 'none';
+        onScroll = () => { bar.style.display = window.scrollY > 380 ? 'flex' : 'none'; };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      }
+      if (!g) return () => { if (onScroll) window.removeEventListener('scroll', onScroll); };
+      const main = document.getElementById('galleryMain');
+      const thumbs = Array.prototype.slice.call(g.querySelectorAll('.thumb'));
+      thumbs.forEach((t) => {
+        t.addEventListener('click', () => {
+          thumbs.forEach((x) => x.classList.remove('is-on'));
+          t.classList.add('is-on');
+          const i = Number(t.getAttribute('data-thumb'));
+          main.innerHTML = '<img src="' + p.img + '" alt="' + esc(p.brand + ' ' + p.title) + '" class="' + (i === 1 ? 'is-crop' : i === 2 ? 'is-crop2' : '') + '">';
+        });
+      });
+      return () => { if (onScroll) window.removeEventListener('scroll', onScroll); };
+    }
+
+    return { title: p.brand + ' ' + p.title + ' — Traevoo', html, mount, cleanup: null };
+  };
+
+  /* =======================================================
+     CARRITO
+     ======================================================= */
+  function emptyCart() {
+    return '<div class="container page-pad"><div class="empty empty--big">' +
+      '<span class="empty__mark">' + ico('cart') + '</span>' +
+      '<h1>Tu carrito está vacío</h1>' +
+      '<p>Empieza por la selección de la semana o busca algo concreto en el catálogo.</p>' +
+      '<div class="empty__actions"><a class="btn btn--primary" href="#/tienda">Explorar tienda</a><a class="btn btn--line" href="#/novedades">Ver novedades</a></div>' +
+    '</div></div>';
+  }
+
+  V.cart = function () {
+    const t = S.totals();
+    if (!t.lines.length) return { title: 'Carrito — Traevoo', html: emptyCart(), cleanup: null };
+
+    const html =
+      '<div class="container page-pad">' +
+        '<div class="page-head page-head--tight"><p class="eyebrow">Paso 1 de 2</p><h1 class="page-title">Tu <em>carrito</em></h1><p class="page-sub">' + t.count + ' ' + (t.count === 1 ? 'pieza' : 'piezas') + ' · precio final en bolívares a la tasa de hoy.</p></div>' +
+        '<div class="cart-grid">' +
+          '<div class="cart-lines">' +
+            t.lines.map((l) =>
+              '<article class="cart-line">' +
+                '<a class="cart-line__img" href="#/p/' + l.p.slug + '"><img src="' + l.p.img + '" alt="' + esc(l.p.title) + '"></a>' +
+                '<div class="cart-line__body">' +
+                  '<span class="cart-line__brand">' + esc(l.p.brand) + '</span>' +
+                  '<h2><a href="#/p/' + l.p.slug + '">' + esc(l.p.title) + '</a></h2>' +
+                  '<p class="muted">' + esc(l.p.cond) + ' · ' + SHORT[l.p.availability] + '</p>' +
+                  '<div class="qty qty--sm">' +
+                    '<button type="button" data-action="qty" data-id="' + l.p.id + '" data-delta="-1" aria-label="Quitar uno">' + ico('minus') + '</button>' +
+                    '<span>' + l.qty + '</span>' +
+                    '<button type="button" data-action="qty" data-id="' + l.p.id + '" data-delta="1" aria-label="Añadir uno">' + ico('plus') + '</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="cart-line__end">' +
+                  '<strong>' + eur(l.p.price * l.qty) + '</strong>' +
+                  '<span class="mono">' + bs(F.bs(l.p.price * l.qty)) + '</span>' +
+                  '<button class="cart-line__del" data-action="remove" data-id="' + l.p.id + '" aria-label="Quitar ' + esc(l.p.title) + '">' + ico('trash') + '</button>' +
+                '</div>' +
+              '</article>').join('') +
+            '<a class="sec-link sec-link--back" href="#/tienda">' + ico('arrow') + ' Seguir comprando</a>' +
+          '</div>' +
+
+          '<aside class="summary">' +
+            '<h2 class="summary__title">Resumen</h2>' +
+            '<div class="summary__row"><span>Subtotal</span><span>' + eur(t.subtotal) + '</span></div>' +
+            (t.off ? '<div class="summary__row summary__row--off"><span>Descuento ' + t.coupon.code + '</span><span>−' + eur(t.off) + '</span></div>' : '') +
+
+            '<div class="summary__block">' +
+              '<span class="eyebrow">Entrega</span>' +
+              Object.keys(C.delivery).map((k) => {
+                const d = C.delivery[k];
+                const free = k === 'express' && t.subtotal - t.off >= C.freeDeliveryFrom;
+                if (d.disabled) {
+                  return '<div class="ship-opt is-off"><span class="ship-opt__ic">' + ico(d.icon) + '</span><span class="ship-opt__body"><strong>' + d.label + '</strong><small>Próximamente</small></span><span class="ship-opt__price">—</span></div>';
+                }
+                return '<label class="ship-opt"><input type="radio" name="delivery" value="' + k + '"' + (t.deliveryKey === k ? ' checked' : '') + '>' +
+                  '<span class="ship-opt__ic">' + ico(d.icon) + '</span>' +
+                  '<span class="ship-opt__body"><strong>' + d.label + '</strong><small>' + d.days + '</small></span>' +
+                  '<span class="ship-opt__price">' + (free ? 'Gratis' : d.price ? eur(d.price) : '—') + '</span>' +
+                '</label>';
+              }).join('') +
+              '<p class="hint">' + ico('bolt') + ' Express gratis desde ' + eur(C.freeDeliveryFrom) + '.</p>' +
+            '</div>' +
+
+            '<div class="summary__block">' +
+              (S.state.coupon
+                ? '<div class="coupon coupon--on"><span>' + ico('check') + 'Cupón <strong>' + S.state.coupon.code + '</strong> aplicado</span><button data-action="coupon-remove" aria-label="Quitar cupón">' + ico('x') + '</button></div>'
+                : '<form class="coupon" data-form="coupon"><input name="code" placeholder="Código de descuento" aria-label="Código de descuento"><button class="btn btn--line btn--sm" type="submit">Aplicar</button></form>') +
+            '</div>' +
+
+            '<div class="summary__total">' +
+              '<div><span>Total</span><strong>' + eur(t.total) + '</strong></div>' +
+              '<div class="summary__bs">' + bs(t.totalBs, true) + '</div>' +
+              '<small>Tasa BCV del ' + ML.dateLong(F.rate ? F.rate.at : Date.now()) + ' · ' + rate(t.rate) + ' Bs/€</small>' +
+            '</div>' +
+            '<a class="btn btn--primary btn--block" href="#/checkout">Continuar al pago ' + ico('arrow') + '</a>' +
+            '<p class="summary__note">' + ico('lock') + ' Bloqueamos el precio 20 minutos. Confirmamos disponibilidad antes de procesar el pago.</p>' +
+            '<ul class="summary__perks"><li>' + ico('shield') + 'Garantía 30 días</li><li>' + ico('truck') + 'Seguimiento</li><li>' + ico('whatsapp') + 'Atención directa</li></ul>' +
+          '</aside>' +
+        '</div>' +
+      '</div>';
+
+    return { title: 'Carrito — Traevoo', html, cleanup: null };
+  };
+
+  /* =======================================================
+     CHECKOUT
+     ======================================================= */
+  V.checkout = function () {
+    const t = S.totals();
+    if (!t.lines.length) return { title: 'Pago — Traevoo', html: emptyCart(), cleanup: null };
+
+    const now = Date.now();
+    const lock = S.state.checkout;
+    const staleLock = lock && lock.stale && F.rate && !F.rate.stale;
+    if (!lock || !lock.exp || lock.exp < now || staleLock) {
+      S.state.checkout = { rate: F.applied, at: now, exp: now + C.rateLockMinutes * 60 * 1000, stale: !!(F.rate && F.rate.stale) };
+      S.save();
+    }
+    const lockRate = S.state.checkout.rate;
+    const user = S.state.user;
+    const prof = S.state.profile;
+
+    const html =
+      '<div class="container page-pad">' +
+        '<div class="page-head page-head--tight"><p class="eyebrow">Paso 2 de 2</p><h1 class="page-title">Finalizar <em>compra</em></h1><p class="page-sub">Revisa tus datos. Al confirmar te enviamos las instrucciones de pago y verificamos disponibilidad.</p></div>' +
+
+        '<div class="co-grid">' +
+          '<form class="co-form" data-form="checkout" novalidate>' +
+            '<section class="co-block">' +
+              '<h2 class="co-title"><span>01</span> Datos de contacto</h2>' +
+              '<div class="field-grid">' +
+                '<label class="field field--full"><span>Nombre y apellido</span><input name="name" required autocomplete="name" value="' + esc(user ? user.name : '') + '" placeholder="María Rodríguez"></label>' +
+                '<label class="field"><span>Correo</span><input type="email" name="email" required autocomplete="email" value="' + esc(user ? user.email : '') + '" placeholder="tu@correo.com"></label>' +
+                '<label class="field"><span>Teléfono / WhatsApp</span><input name="phone" required autocomplete="tel" value="' + esc(prof.phone || '') + '" placeholder="0412 000 0000"></label>' +
+                '<label class="field"><span>Estado</span><select name="state" required>' +
+                  ['Distrito Capital', 'Miranda', 'Zulia', 'Carabobo', 'Lara', 'Anzoátegui', 'Aragua', 'Táchira', 'Nueva Esparta', 'Bolívar', 'Falcón', 'Monagas', 'Sucre', 'Portuguesa', 'Barinas', 'Mérida', 'Trujillo', 'Yaracuy', 'Guárico', 'Apure', 'Cojedes', 'La Guaira', 'Delta Amacuro', 'Amazonas']
+                    .map((s) => '<option' + (prof.city === s ? ' selected' : '') + '>' + s + '</option>').join('') +
+                '</select></label>' +
+                '<label class="field"><span>Ciudad</span><input name="city" required autocomplete="address-level2" value="' + esc(prof.city && prof.city !== 'Distrito Capital' ? prof.city : '') + '" placeholder="Caracas"></label>' +
+                '<label class="field field--full"><span>Dirección de entrega</span><input name="address" required autocomplete="street-address" value="' + esc(prof.address || '') + '" placeholder="Av. Principal, edificio, piso, apto."></label>' +
+                '<label class="field field--full"><span>Punto de referencia <em>(opcional)</em></span><input name="notes" placeholder="Al lado de la farmacia, portón negro…"></label>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="co-block">' +
+              '<h2 class="co-title"><span>02</span> Entrega</h2>' +
+              Object.keys(C.delivery).map((k) => {
+                const d = C.delivery[k];
+                if (d.disabled) return '<div class="ship-opt ship-opt--wide is-off"><span class="ship-opt__ic">' + ico(d.icon) + '</span><span class="ship-opt__body"><strong>' + d.label + '</strong><small>' + d.note + '</small></span><span class="ship-opt__price">—</span></div>';
+                const free = k === 'express' && t.subtotal - t.off >= C.freeDeliveryFrom;
+                return '<label class="ship-opt ship-opt--wide"><input type="radio" name="delivery" value="' + k + '"' + (t.deliveryKey === k ? ' checked' : '') + '>' +
+                  '<span class="ship-opt__ic">' + ico(d.icon) + '</span>' +
+                  '<span class="ship-opt__body"><strong>' + d.label + ' · ' + d.days + '</strong><small>' + d.note + '</small></span>' +
+                  '<span class="ship-opt__price">' + (free ? 'Gratis' : eur(d.price)) + '</span>' +
+                '</label>';
+              }).join('') +
+            '</section>' +
+
+            '<section class="co-block">' +
+              '<h2 class="co-title"><span>03</span> Pago</h2>' +
+              '<label class="pay-opt"><input type="radio" name="pay" value="pagomovil" checked><span class="pay-opt__body"><strong>Pago Móvil o transferencia en Bs</strong><small>Te damos banco, teléfono y cédula. Confirmas con el comprobante.</small></span><span class="pay-opt__tag">Bs</span></label>' +
+              '<label class="pay-opt"><input type="radio" name="pay" value="binance"><span class="pay-opt__body"><strong>Binance · USDT</strong><small>Para quienes ya tienen saldo en cripto.</small></span><span class="pay-opt__tag">USDT</span></label>' +
+              '<label class="pay-opt"><input type="radio" name="pay" value="zelle"><span class="pay-opt__body"><strong>Zelle · USD</strong><small>Desde un banco de Estados Unidos.</small></span><span class="pay-opt__tag">USD</span></label>' +
+              '<p class="co-note">' + ico('lock') + ' No pedimos datos de tarjeta. El pago se coordina por WhatsApp y queda registrado en tu pedido.</p>' +
+            '</section>' +
+
+            '<label class="check"><input type="checkbox" name="terms" required><span>Acepto los <a href="#/legal" target="_blank">términos</a>, la <a href="#/legal#privacidad" target="_blank">política de privacidad</a> y entiendo que la disponibilidad se confirma antes de procesar el pago.</span></label>' +
+            '<button class="btn btn--primary btn--block btn--lg" type="submit">Confirmar pedido · ' + bs(t.totalBs) + '</button>' +
+            '<p class="co-secure">' + ico('shield') + 'Después de confirmar verás los datos de pago y el resumen. Nada se cobra automáticamente.</p>' +
+          '</form>' +
+
+          '<aside class="summary summary--sticky">' +
+            '<div class="lock" id="lockBox"><span>Tasa bloqueada</span><strong id="lockTimer">--:--</strong><small>' + rate(lockRate) + ' Bs/€</small></div>' +
+            '<h2 class="summary__title">Tu pedido</h2>' +
+            '<ul class="mini-lines">' +
+              t.lines.map((l) => '<li><img src="' + l.p.img + '" alt=""><span>' + esc(l.p.title) + '<small>×' + l.qty + '</small></span><span>' + eur(l.p.price * l.qty) + '</span></li>').join('') +
+            '</ul>' +
+            '<div class="summary__row"><span>Subtotal</span><span>' + eur(t.subtotal) + '</span></div>' +
+            (t.off ? '<div class="summary__row summary__row--off"><span>Descuento ' + t.coupon.code + '</span><span>−' + eur(t.off) + '</span></div>' : '') +
+            '<div class="summary__row"><span>Entrega · ' + C.delivery[t.deliveryKey].label + '</span><span>' + (t.shipping ? eur(t.shipping) : 'Gratis') + '</span></div>' +
+            '<div class="summary__total"><div><span>Total</span><strong>' + eur(t.total) + '</strong></div><div class="summary__bs">' + bs(t.totalBs, true) + '</div><small>Calculado a la tasa bloqueada</small></div>' +
+            '<p class="summary__note">' + ico('whatsapp') + ' Al confirmar te llega un WhatsApp con los datos de pago y el número de pedido.</p>' +
+          '</aside>' +
+        '</div>' +
+      '</div>';
+
+    function mount() {
+      const el = document.getElementById('lockTimer');
+      if (!el) return;
+      const tick = () => {
+        const left = Math.max(0, S.state.checkout.exp - Date.now());
+        const m = Math.floor(left / 60000);
+        const s = Math.floor((left % 60000) / 1000);
+        el.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        if (left === 0) { el.textContent = '00:00'; const box = document.getElementById('lockBox'); if (box) box.classList.add('is-expired'); }
+      };
+      tick();
+      const iv = setInterval(tick, 1000);
+      V._cleanup = () => clearInterval(iv);
+      return V._cleanup;
+    }
+
+    return { title: 'Finalizar compra — Traevoo', html, mount, cleanup: function () { if (V._cleanup) V._cleanup(); } };
+  };
+
+  /* =======================================================
+     PEDIDO
+     ======================================================= */
+  V.order = function (q) {
+    const order = q.ref ? S.order(q.ref) : null;
+
+    if (!order) {
+      return {
+        title: 'Seguir pedido — Traevoo',
+        html: '<div class="container page-pad"><div class="empty empty--big"><span class="empty__mark">' + ico('box') + '</span>' +
+          '<h1>Buscar un pedido</h1><p>Escribe el número que te enviamos al confirmar (empieza con <strong>TRV-</strong>) o entra a tu cuenta.</p>' +
+          '<form class="search-inline search-inline--narrow" data-form="find-order"><input name="ref" placeholder="TRV-XXXXX" aria-label="Número de pedido"><input name="email" type="email" placeholder="Tu correo" aria-label="Correo del pedido"><button class="btn btn--primary" type="submit">Buscar</button></form>' +
+          '<p class="muted" style="margin-top:16px"><a class="link-underline" href="#/pedidos">Ver todos mis pedidos</a></p>' +
+          '</div></div>',
+        cleanup: null
+      };
+    }
+
+    const idx = Math.max(0, ML.STATUSES.findIndex((s) => s.key === order.status));
+    const payLabels = { pagomovil: 'Pago Móvil o transferencia en Bs', binance: 'Binance · USDT', zelle: 'Zelle · USD' };
+    const pay = C.pay[order.pay] || C.pay.pagomovil;
+
+    const payBox = order.pay === 'pagomovil'
+      ? [['Banco', pay.bank], ['Teléfono', pay.phone], ['Cédula / RIF', pay.id], ['Titular', pay.holder], ['Monto', bs(order.totalBs, true)]]
+      : order.pay === 'binance'
+        ? [['Binance ID', pay.id], ['Correo', pay.mail], ['Monto', order.total.toFixed(2) + ' USDT']]
+        : [['Correo Zelle', pay.mail], ['Titular', pay.holder], ['Monto', order.total.toFixed(2) + ' USD']];
+
+    const d = C.delivery[order.deliveryKey] || C.delivery.express;
+
+    const html =
+      '<div class="container page-pad">' +
+        '<div class="order-hero">' +
+          '<span class="order-hero__check">' + ico('check') + '</span>' +
+          '<div><p class="eyebrow">Pedido confirmado</p><h1 class="page-title">Gracias, ya casi es <em>tuyo</em>.</h1>' +
+          '<p class="page-sub">Guarda este número. Te enviamos también la confirmación por correo.</p></div>' +
+          '<div class="order-ref"><span class="mono">Número de pedido</span><strong class="order-ref__code">' + order.ref + '</strong><button class="btn-copy" data-action="copy" data-text="' + order.ref + '" aria-label="Copiar número">' + ico('copy') + '</button></div>' +
+        '</div>' +
+
+        '<div class="order-grid">' +
+          '<div>' +
+            '<section class="panel">' +
+              '<h2 class="panel__title">' + ico('tag') + ' Cómo pagar</h2>' +
+              '<p class="muted">Método elegido: <strong>' + payLabels[order.pay] + '</strong>. Envía el monto exacto y mándanos el comprobante por WhatsApp citando <strong class="ref-inline">' + order.ref + '</strong>.</p>' +
+              '<ul class="pay-list">' +
+                payBox.map((row) => '<li><span>' + row[0] + '</span><span class="mono">' + esc(row[1]) + '</span><button data-action="copy" data-text="' + esc(row[1]) + '" aria-label="Copiar ' + row[0] + '">' + ico('copy') + '</button></li>').join('') +
+              '</ul>' +
+              '<p class="co-note">' + ico('clock') + ' Tasa registrada al momento del pedido: ' + rate(order.rate) + ' Bs/€. Tienes 24 horas para completar el pago.</p>' +
+              '<a class="btn btn--primary btn--block" href="' + ML.wa('Hola Traevoo, acabo de hacer el pedido ' + order.ref + '. Te envío el comprobante.') + '" data-action="whatsapp" data-msg="Hola Traevoo, acabo de hacer el pedido ' + order.ref + '. Te envío el comprobante.">' + ico('whatsapp') + ' Enviar comprobante por WhatsApp</a>' +
+            '</section>' +
+
+            '<section class="panel">' +
+              '<h2 class="panel__title">' + ico('box') + ' Estado del pedido</h2>' +
+              '<ol class="timeline">' + ML.STATUSES.map((s, i) =>
+                '<li class="' + (i < idx ? 'is-done' : i === idx ? 'is-now' : '') + '"><span class="timeline__dot">' + (i < idx ? ico('check') : '') + '</span><span class="timeline__t">' + s.label + (i === idx ? '<small>' + s.note + '</small>' : '') + '</span>' + (i === idx ? '<span class="timeline__now">Ahora</span>' : '') + '</li>').join('') +
+              '</ol>' +
+              '<p class="muted">Actualizamos el estado desde tu cuenta. También te escribimos por WhatsApp en cada cambio.</p>' +
+            '</section>' +
+          '</div>' +
+
+          '<aside class="summary">' +
+            '<h2 class="summary__title">Resumen</h2>' +
+            '<ul class="mini-lines">' + order.items.map((it) => '<li><img src="' + it.img + '" alt=""><span>' + esc(it.title) + '<small>×' + it.qty + '</small></span><span>' + eur(it.price * it.qty) + '</span></li>').join('') + '</ul>' +
+            '<div class="summary__row"><span>Subtotal</span><span>' + eur(order.subtotal) + '</span></div>' +
+            (order.off ? '<div class="summary__row summary__row--off"><span>Descuento</span><span>−' + eur(order.off) + '</span></div>' : '') +
+            '<div class="summary__row"><span>' + d.label + ' · ' + d.days + '</span><span>' + (order.shipping ? eur(order.shipping) : 'Gratis') + '</span></div>' +
+            '<div class="summary__total"><div><span>Total</span><strong>' + eur(order.total) + '</strong></div><div class="summary__bs">' + bs(order.totalBs, true) + '</div><small>' + rate(order.rate) + ' Bs/€</small></div>' +
+            '<div class="summary__block"><span class="eyebrow">Entrega</span><p class="summary__addr">' + esc(order.customer.name) + '<br>' + esc(order.customer.address) + '<br>' + esc(order.customer.city) + ', ' + esc(order.customer.state) + '<br><span class="mono">' + esc(order.customer.phone) + '</span></p></div>' +
+            '<a class="btn btn--line btn--block" href="#/tienda">Seguir comprando</a>' +
+            '<p class="summary__note">' + ico('mail') + ' Enviamos la confirmación a <strong>' + esc(order.customer.email) + '</strong>.</p>' +
+          '</aside>' +
+        '</div>' +
+      '</div>';
+
+    return { title: order.ref + ' — Traevoo', html, cleanup: null };
+  };
+
+  /* =======================================================
+     MIS PEDIDOS
+     ======================================================= */
+  V.orders = function () {
+    const orders = S.allOrders();
+    const html =
+      '<div class="container page-pad">' +
+        '<div class="page-head page-head--tight"><p class="eyebrow">Seguimiento</p><h1 class="page-title">Mis <em>pedidos</em></h1><p class="page-sub">El estado de cada compra, sin depender de WhatsApp.</p></div>' +
+        (orders.length
+          ? '<div class="orders">' + orders.map((o) => {
+              const st = ML.STATUSES.find((s) => s.key === o.status) || ML.STATUSES[0];
+              return '<a class="order-card" href="#/pedido/' + o.ref + '">' +
+                '<div class="order-card__top"><span class="mono">' + o.ref + '</span><span class="status">' + st.label + '</span><span class="mono">' + ML.dateLong(o.at) + '</span></div>' +
+                '<div class="order-card__body">' +
+                  '<div class="order-card__thumbs">' + o.items.slice(0, 3).map((it) => '<img src="' + it.img + '" alt="">').join('') + '</div>' +
+                  '<div><strong>' + esc(o.items[0].title) + (o.items.length > 1 ? ' y ' + (o.items.length - 1) + ' más' : '') + '</strong><span class="muted">' + eur(o.total) + ' · ' + bs(o.totalBs) + '</span></div>' +
+                '</div>' +
+                ico('arrow') +
+              '</a>';
+            }).join('') + '</div>'
+          : '<div class="empty"><span class="empty__mark">' + ico('box') + '</span><h2>Todavía no hay pedidos</h2><p>Cuando compres algo, aquí ves el estado y el seguimiento.</p><a class="btn btn--primary" href="#/tienda">Explorar tienda</a></div>') +
+        '<div class="orders-search"><span class="eyebrow">¿Tienes un número?</span><form class="search-inline search-inline--narrow" data-form="find-order"><input name="ref" placeholder="TRV-XXXXX" aria-label="Número de pedido"><input name="email" type="email" placeholder="Tu correo" aria-label="Correo del pedido"><button class="btn btn--line" type="submit">Buscar</button></form></div>' +
+      '</div>';
+    return { title: 'Mis pedidos — Traevoo', html, cleanup: null };
+  };
+
+  /* =======================================================
+     CUENTA
+     ======================================================= */
+  V.account = function (q) {
+    const user = S.state.user;
+    const tab = q.tab || 'pedidos';
+
+    if (!user) {
+      return {
+        title: 'Cuenta — Traevoo',
+        html: '<div class="container page-pad"><div class="auth-land">' +
+          '<div class="auth-land__copy"><p class="eyebrow">Tu cuenta</p><h1 class="page-title">Guarda lo que <em>quieres</em>.</h1>' +
+          '<p class="page-sub">Con una cuenta sigues tus pedidos, guardas favoritos y no vuelves a escribir tu dirección.</p>' +
+          '<ul class="auth-land__list"><li>' + ico('check') + 'Estado de cada pedido</li><li>' + ico('check') + 'Favoritos guardados</li><li>' + ico('check') + 'Datos de envío listos</li></ul>' +
+          '<div class="auth-land__actions"><button class="btn btn--primary" data-action="open-auth" data-tab="register">Crear cuenta</button><button class="btn btn--line" data-action="open-auth" data-tab="login">Ya tengo cuenta</button></div></div>' +
+          '<div class="auth-land__art"><div class="account-card"><span class="eyebrow">Traevoo</span><strong>Tu próxima compra<br>empieza aquí.</strong><span class="account-card__line"></span><small>Envíos a toda Venezuela</small></div></div>' +
+        '</div></div>',
+        cleanup: null
+      };
+    }
+
+    const orders = S.allOrders();
+    const favs = (S.state.favs || []).map((id) => S.byId(id)).filter(Boolean);
+    let body = '';
+
+    if (tab === 'favs') {
+      body = favs.length ? grid(favs) : '<div class="empty"><span class="empty__mark">' + ico('heart') + '</span><h2>Sin favoritos todavía</h2><p>Toca el corazón de una pieza para guardarla aquí.</p><a class="btn btn--primary" href="#/tienda">Explorar tienda</a></div>';
+    } else if (tab === 'datos') {
+      body = '<form class="panel panel--form" data-form="profile">' +
+        '<h2 class="panel__title">' + ico('user') + ' Tus datos</h2>' +
+        '<div class="field-grid">' +
+          '<label class="field"><span>Nombre</span><input name="name" value="' + esc(user.name) + '"></label>' +
+          '<label class="field"><span>Correo</span><input value="' + esc(user.email) + '" disabled></label>' +
+          '<label class="field"><span>Teléfono</span><input name="phone" value="' + esc(S.state.profile.phone) + '" placeholder="0412 000 0000"></label>' +
+          '<label class="field"><span>Ciudad</span><input name="city" value="' + esc(S.state.profile.city) + '" placeholder="Caracas"></label>' +
+          '<label class="field field--full"><span>Dirección</span><input name="address" value="' + esc(S.state.profile.address) + '" placeholder="Av. Principal, edificio, piso, apto."></label>' +
+        '</div>' +
+        '<div class="form-actions"><button class="btn btn--primary" type="submit">Guardar cambios</button><button class="btn btn--line" type="button" data-action="logout">Cerrar sesión</button></div>' +
+      '</form>';
+    } else {
+      body = orders.length ? '<div class="orders">' + orders.map((o) => {
+        const st = ML.STATUSES.find((s) => s.key === o.status) || ML.STATUSES[0];
+        return '<a class="order-card" href="#/pedido/' + o.ref + '">' +
+          '<div class="order-card__top"><span class="mono">' + o.ref + '</span><span class="status">' + st.label + '</span></div>' +
+          '<div class="order-card__body">' +
+            '<div class="order-card__thumbs">' + o.items.slice(0, 3).map((it) => '<img src="' + it.img + '" alt="">').join('') + '</div>' +
+            '<div><strong>' + esc(o.items[0].title) + (o.items.length > 1 ? ' y ' + (o.items.length - 1) + ' más' : '') + '</strong><span class="muted">' + ML.dateLong(o.at) + ' · ' + eur(o.total) + ' · ' + bs(o.totalBs) + '</span></div>' +
+          '</div>' + ico('arrow') +
+        '</a>';
+      }).join('') + '</div>' : '<div class="empty"><span class="empty__mark">' + ico('box') + '</span><h2>Todavía no hay pedidos</h2><p>Cuando compres algo, aquí verás el estado y el seguimiento.</p><a class="btn btn--primary" href="#/tienda">Explorar tienda</a></div>';
+    }
+
+    const html =
+      '<div class="container page-pad">' +
+        '<div class="account-head">' +
+          '<span class="avatar avatar--lg">' + ML.initials(user.name) + '</span>' +
+          '<div><p class="eyebrow">Mi cuenta</p><h1 class="account-name">' + esc(user.name) + '</h1><p class="account-mail">' + esc(user.email) + '</p></div>' +
+          '<button class="btn btn--line btn--sm" data-action="logout">Cerrar sesión</button>' +
+        '</div>' +
+        '<nav class="tabs">' +
+          '<a class="tab' + (tab === 'pedidos' ? ' is-on' : '') + '" href="#/cuenta?tab=pedidos">Pedidos <span>' + orders.length + '</span></a>' +
+          '<a class="tab' + (tab === 'favs' ? ' is-on' : '') + '" href="#/cuenta?tab=favs">Favoritos <span>' + favs.length + '</span></a>' +
+          '<a class="tab' + (tab === 'datos' ? ' is-on' : '') + '" href="#/cuenta?tab=datos">Datos</a>' +
+        '</nav>' +
+        body +
+        '<p class="demo-note">' + ico('lock') + ' Demo: tu cuenta y tus pedidos viven en este navegador. Al conectar Supabase pasan a tu base de datos real.</p>' +
+      '</div>';
+
+    return { title: 'Cuenta — Traevoo', html, cleanup: null };
+  };
+
+  /* =======================================================
+     SOLICITAR UN PRODUCTO
+     ======================================================= */
+  V.request = function () {
+    const html =
+      '<div class="container page-pad">' +
+        '<div class="request-grid">' +
+          '<div class="request-copy">' +
+            '<p class="eyebrow">Búsquedas especiales</p>' +
+            '<h1 class="page-title">Solicitar un <em>producto</em></h1>' +
+            '<p class="page-sub">¿Buscas algo que todavía no está en Traevoo? Cuéntanos qué necesitas.</p>' +
+            '<p class="request-note">Leemos todas las solicitudes. Si el producto se puede conseguir a un precio que valga la pena, lo añadimos al catálogo y te escribimos primero a ti.</p>' +
+            '<ul class="request-list"><li>' + ico('check') + 'Sin compromiso de compra</li><li>' + ico('check') + 'Respuesta por WhatsApp en 48 h</li><li>' + ico('check') + 'Tú decides si lo compras después</li></ul>' +
+          '</div>' +
+          '<form class="panel panel--form request-form" data-form="request">' +
+            '<div class="field-grid">' +
+              '<label class="field field--full"><span>Producto</span><input name="product" required placeholder="Ej. Auriculares Sony WH-1000XM5"></label>' +
+              '<label class="field"><span>Marca</span><input name="brand" placeholder="Sony"></label>' +
+              '<label class="field"><span>Modelo</span><input name="model" placeholder="WH-1000XM5"></label>' +
+              '<label class="field"><span>Presupuesto aproximado (€)</span><input name="budget" type="number" min="1" step="1" placeholder="250"></label>' +
+              '<label class="field"><span>Cantidad</span><input name="qty" type="number" min="1" step="1" value="1"></label>' +
+              '<label class="field field--full"><span>Descripción</span><textarea name="description" rows="3" placeholder="Color, talla, condición que aceptarías, detalles que importen…"></textarea></label>' +
+              '<label class="field field--full"><span>Enlace o referencia <em>(opcional)</em></span><input name="reference" placeholder="https://… o el nombre de la tienda donde lo viste"></label>' +
+            '</div>' +
+            '<button class="btn btn--primary btn--block" type="submit">Enviar solicitud ' + ico('arrow') + '</button>' +
+            '<p class="hint">' + ico('lock') + ' Usamos estos datos solo para responderte. No creamos una cuenta ni te suscribimos a nada.</p>' +
+          '</form>' +
+        '</div>' +
+        '<div class="request-done" id="requestDone" hidden>' +
+          '<span class="order-hero__check">' + ico('check') + '</span>' +
+          '<h2>Recibimos tu solicitud</h2>' +
+          '<p>Te escribimos por WhatsApp si encontramos el producto. Mientras tanto, puedes seguir explorando el catálogo.</p>' +
+          '<a class="btn btn--primary" href="#/tienda">Explorar tienda</a>' +
+        '</div>' +
+      '</div>';
+    return { title: 'Solicitar un producto — Traevoo', html, cleanup: null };
+  };
+
+  /* =======================================================
+     AYUDA
+     ======================================================= */
+  V.help = function () {
+    const html =
+      '<div class="container page-pad">' +
+        '<div class="page-head"><p class="eyebrow">Estamos del otro lado</p><h1 class="page-title">Ayuda</h1><p class="page-sub">Cómo compramos, cómo entregamos y qué pasa si algo sale mal.</p></div>' +
+
+        '<section class="help-block" id="entregas">' +
+          '<h2 class="sub-title">Entregas</h2>' +
+          '<div class="deliv-grid">' +
+            Object.keys(C.delivery).map((k) => {
+              const d = C.delivery[k];
+              return '<article class="deliv-card' + (d.disabled ? ' is-off' : '') + '">' +
+                '<span class="deliv-card__ic">' + ico(d.icon) + '</span>' +
+                '<h3>' + d.label + '</h3>' +
+                '<p class="deliv-card__days">' + d.days + '</p>' +
+                '<p>' + d.note + '</p>' +
+                '<span class="deliv-card__price">' + (d.price ? eur(d.price) : '—') + (d.disabled ? ' · Próximamente' : '') + '</span>' +
+              '</article>';
+            }).join('') +
+          '</div>' +
+          '<p class="help-note">Los plazos se cuentan desde que confirmamos el pago y la disponibilidad. Express incluye seguimiento y entrega prioritaria; Smart es más económico y más pausado.</p>' +
+        '</section>' +
+
+        '<section class="help-block" id="pagos">' +
+          '<h2 class="sub-title">Formas de pago</h2>' +
+          '<div class="pay-grid">' +
+            '<div class="pay-card"><h3>Pago Móvil o transferencia</h3><p>En bolívares, a la tasa BCV publicada el día del pedido. Te damos los datos al confirmar y verificamos el comprobante.</p></div>' +
+            '<div class="pay-card"><h3>Binance · USDT</h3><p>Para quienes ya tienen saldo en cripto. Conversión directa con el euro.</p></div>' +
+            '<div class="pay-card"><h3>Zelle · USD</h3><p>Desde un banco de Estados Unidos, sin comisión para nosotros.</p></div>' +
+          '</div>' +
+          '<p class="help-note">El total se calcula con la tasa del día y queda bloqueado 20 minutos mientras completas el pago. Si la tasa cambia después, tu precio no cambia.</p>' +
+        '</section>' +
+
+        '<section class="help-block" id="faq">' +
+          '<h2 class="sub-title">Preguntas frecuentes</h2>' + faqList(FAQ) +
+        '</section>' +
+
+        '<section class="help-block">' +
+          '<h2 class="sub-title">Contacto</h2>' +
+          '<div class="contact-grid">' +
+            '<a class="contact" href="' + ML.wa('Hola Traevoo, necesito ayuda.') + '" data-action="whatsapp" data-msg="Hola Traevoo, necesito ayuda."><span class="contact__ic">' + ico('whatsapp') + '</span><strong>WhatsApp</strong><span>Lun–Sáb · 9:00 a 18:00</span><small>Respuesta media: 12 min</small></a>' +
+            '<a class="contact" href="mailto:' + C.email + '"><span class="contact__ic">' + ico('mail') + '</span><strong>Correo</strong><span>' + C.email + '</span><small>Para facturas y reclamos</small></a>' +
+            '<a class="contact" href="#/pedidos"><span class="contact__ic">' + ico('box') + '</span><strong>Mis pedidos</strong><span>Estado y seguimiento</span><small>Sin depender de WhatsApp</small></a>' +
+          '</div>' +
+        '</section>' +
+      '</div>';
+    return { title: 'Ayuda — Traevoo', html, cleanup: null };
+  };
+
+  /* =======================================================
+     LEGAL
+     ======================================================= */
+  V.legal = function () {
+    const html =
+      '<div class="container page-pad legal">' +
+        '<div class="page-head"><p class="eyebrow">La letra que sí importa</p><h1 class="page-title">Legal</h1><p class="page-sub">Versión demo, escrita en claro. Antes de operar, un abogado venezolano debe revisar estos textos.</p></div>' +
+        '<section id="terminos"><h2>1. Términos y condiciones</h2><p>Traevoo es una tienda independiente. Vendemos productos al consumidor final y actuamos como vendedor frente a ti: no somos un servicio de reenvío ni de intermediación de compras.</p><p>Los precios se publican en euros y se cobran en bolívares a la tasa indicada al momento del pedido. La tasa queda bloqueada por 20 minutos; si el pago no se completa en ese lapso, el monto se recalcula.</p><p>Parte del catálogo se adquiere a proveedores internacionales una vez confirmado el pedido. Eso significa que la disponibilidad se confirma antes de procesar el pago y que los plazos de entrega dependen del servicio elegido.</p></section>' +
+        '<section id="productos"><h2>2. Condición y disponibilidad</h2><p>Cada ficha indica la condición real del producto: nuevo, nuevo con caja abierta, como nuevo, reacondicionado o usado en buen estado. Las fotografías son representativas; si necesitas imágenes de la pieza exacta, solicítalas antes de comprar.</p><p>Los estados de disponibilidad son: entrega inmediata (solo con inventario local), disponibilidad limitada, disponible bajo pedido y temporalmente agotado. No inventamos unidades ni urgencias.</p></section>' +
+        '<section id="privacidad"><h2>3. Privacidad</h2><p>Guardamos nombre, correo, teléfono y dirección para procesar y entregar tu pedido, y nada más. No vendemos datos a terceros. Los datos de pago no se almacenan: se coordinan por WhatsApp y se verifican manualmente.</p><p>Puedes pedir la eliminación de tu cuenta escribiendo a ' + C.email + '. En esta demo, los datos viven únicamente en tu navegador.</p></section>' +
+        '<section id="devoluciones"><h2>4. Devoluciones y garantía</h2><p>Tienes 48 horas desde la entrega para reportar que el producto no coincide con lo publicado o llegó dañado, con fotos. Lo resolvemos con reembolso o reemplazo según disponibilidad.</p><p>Todos los productos tienen garantía Traevoo de 30 días por defectos de funcionamiento, además de la garantía del fabricante cuando aplique. Las piezas reacondicionadas indican su propio plazo en la ficha.</p><p>No aplican devoluciones por cambio de opinión en piezas únicas ya adquiridas al proveedor, salvo que la ley aplicable o la política del fabricante lo exijan.</p></section>' +
+        '<section><h2>5. Contacto</h2><p>' + C.email + ' · ' + C.city + '.</p></section>' +
+        '<p class="muted legal__foot">Última actualización: diciembre de 2026 · Documento de demostración.</p>' +
+      '</div>';
+    return { title: 'Legal — Traevoo', html, cleanup: null };
+  };
+
+  /* =======================================================
+     PANEL INTERNO
+     ======================================================= */
+  V.admin = function () {
+    const all = S.all();
+    const extra = S.state.extra || [];
+    const reqs = S.state.requests || [];
+    const sold = all.filter((p) => !S.isAvailable(p)).length;
+    const margins = all.map((p) => (p.cost ? (p.price - p.cost) / p.price : 0));
+    const avgMargin = margins.length ? margins.reduce((a, b) => a + b, 0) / margins.length : 0;
+
+    const html =
+      '<div class="container page-pad">' +
+        '<div class="page-head page-head--tight">' +
+          '<p class="eyebrow">Acceso interno · no enlazado en el menú</p>' +
+          '<h1 class="page-title">Panel de <em>operación</em></h1>' +
+          '<p class="page-sub">Catálogo, costos, márgenes y solicitudes. En producción esto va detrás de autenticación con rol de administrador.</p>' +
+        '</div>' +
+
+        '<div class="stat-row">' +
+          '<div class="stat"><span>Productos</span><strong>' + all.length + '</strong><small>' + (all.length - sold) + ' activos · ' + sold + ' agotados</small></div>' +
+          '<div class="stat"><span>Margen medio</span><strong>' + Math.round(avgMargin * 100) + '%</strong><small>sobre precio de venta</small></div>' +
+          '<div class="stat"><span>Solicitudes</span><strong>' + reqs.length + '</strong><small>sin responder: ' + reqs.filter((r) => r.status === 'nueva').length + '</small></div>' +
+          '<div class="stat"><span>Tasa aplicada</span><strong>' + rate(F.applied) + '</strong><small>Bs por euro</small></div>' +
+        '</div>' +
+
+        '<div class="admin-grid">' +
+          '<form class="panel panel--form" data-form="admin">' +
+            '<h2 class="panel__title">' + ico('plus') + ' Nuevo producto</h2>' +
+            '<div class="field-grid">' +
+              '<label class="field field--full"><span>Nombre del producto</span><input name="title" required placeholder="WH-1000XM5"></label>' +
+              '<label class="field"><span>Marca</span><input name="brand" required placeholder="Sony"></label>' +
+              '<label class="field"><span>Categoría</span><select name="cat">' + ML.CATS.map((c) => '<option>' + c + '</option>').join('') + '</select></label>' +
+              '<label class="field"><span>Condición</span><select name="cond"><option>Nuevo — sellado</option><option>Nuevo — caja abierta</option><option>Como nuevo — sin uso</option><option>Reacondicionado oficial</option><option>Usado — excelente estado</option><option>Usado — buen estado</option></select></label>' +
+              '<label class="field"><span>Disponibilidad</span><select name="availability">' + Object.keys(AVAIL).map((k) => '<option value="' + k + '"' + (k === 'bajo-pedido' ? ' selected' : '') + '>' + AVAIL[k].label + '</option>').join('') + '</select></label>' +
+              '<label class="field"><span>Costo de adquisición (€)</span><input name="cost" id="admCost" type="number" min="1" step="0.01" required placeholder="100"></label>' +
+              '<label class="field"><span>Margen (%)</span><input name="margin" id="admMargin" type="number" min="0" max="80" step="1" value="25"></label>' +
+              '<label class="field field--full"><span>Precio de venta calculado</span><div class="calc-field"><strong id="admPrice">€0</strong><small id="admProfit">—</small></div></label>' +
+              '<label class="field field--full"><span>Descripción corta</span><input name="sub" placeholder="Audífonos con cancelación de ruido"></label>' +
+              '<label class="field field--full"><span>Foto (URL o archivo)</span><input name="img" id="admImg" placeholder="assets/img/mifoto.jpg"></label>' +
+              '<label class="field field--full"><span>Subir foto</span><input type="file" accept="image/*" id="admFile"><small class="hint">Se guarda comprimida en este navegador. En producción, a Supabase Storage.</small></label>' +
+              '<label class="field field--full"><span>Proveedores (uno por línea)</span><textarea name="suppliers" rows="2" placeholder="Proveedor US-01&#10;https://…"></textarea></label>' +
+              '<label class="field field--full"><span>Especificaciones (una por línea)</span><textarea name="specs" rows="3" placeholder="Batería 30 h&#10;Bluetooth 5.3"></textarea></label>' +
+            '</div>' +
+            '<div class="ship-checks"><span class="eyebrow">Entregas disponibles</span>' +
+              '<label class="check-line"><input type="checkbox" name="express" checked> Traevoo Express</label>' +
+              '<label class="check-line"><input type="checkbox" name="smart" checked> Traevoo Smart</label>' +
+            '</div>' +
+            '<button class="btn btn--primary btn--block" type="submit">Guardar producto ' + ico('arrow') + '</button>' +
+          '</form>' +
+
+          '<div>' +
+            '<div class="panel">' +
+              '<h2 class="panel__title">' + ico('box') + ' Catálogo</h2>' +
+              '<div class="admin-list">' + all.slice(0, 12).map((p) => {
+                const m = p.cost ? Math.round(((p.price - p.cost) / p.price) * 100) : null;
+                return '<div class="admin-row">' +
+                  '<img src="' + p.img + '" alt="">' +
+                  '<span class="admin-row__main"><strong>' + esc(p.brand + ' ' + p.title) + '</strong><small>' + p.cat + ' · ' + eur(p.price) + (m !== null ? ' · margen ' + m + '%' : '') + ' · ' + SHORT[p.availability] + '</small></span>' +
+                  '<a class="btn-icon" href="#/p/' + p.slug + '" aria-label="Ver">' + ico('upRight') + '</a>' +
+                  (extra.some((x) => x.id === p.id) ? '<button class="btn-icon" data-action="admin-del" data-id="' + p.id + '" aria-label="Eliminar">' + ico('trash') + '</button>' : '') +
+                '</div>';
+              }).join('') + '</div>' +
+              '<div class="admin-export">' +
+                '<button class="btn btn--line btn--block" data-action="export-catalog">Descargar catálogo (JSON)</button>' +
+                '<button class="btn btn--line btn--block" data-action="copy-snippet">Copiar para data.js</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="panel">' +
+              '<h2 class="panel__title">' + ico('mail') + ' Solicitudes</h2>' +
+              (reqs.length ? '<div class="admin-list">' + reqs.map((r) =>
+                '<div class="admin-row admin-row--req"><span class="admin-row__main"><strong>' + esc(r.product) + '</strong><small>' + esc(r.brand || '') + (r.model ? ' · ' + esc(r.model) : '') + ' · presupuesto ' + (r.budget ? '€' + esc(r.budget) : '—') + ' · ' + ML.dateLong(r.at) + '</small><small class="muted">' + esc(r.description || '') + '</small></span><button class="btn-icon" data-action="admin-req-del" data-id="' + r.id + '" aria-label="Eliminar">' + ico('trash') + '</button></div>').join('') + '</div>'
+                : '<p class="muted">Sin solicitudes aún.</p>') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="panel panel--note">' +
+          '<h2 class="panel__title">' + ico('lock') + ' Cómo debe funcionar en producción</h2>' +
+          '<ol class="num-list">' +
+            '<li><strong>Autenticación y rol.</strong> Este panel no puede ser público: Supabase Auth + una tabla de roles que solo permita lectura al administrador.</li>' +
+            '<li><strong>Costos fuera del front.</strong> El costo de adquisición y el margen no deben viajar al navegador. Guárdalos en una tabla protegida y calcula el precio en el servidor.</li>' +
+            '<li><strong>Sincronización.</strong> Los enlaces de proveedor se validan con las APIs autorizadas; si el producto desaparece, se marca agotado conservando la ficha.</li>' +
+            '<li><strong>Disponibilidad honesta.</strong> Solo marca «entrega inmediata» cuando haya inventario físico en Venezuela.</li>' +
+          '</ol>' +
+        '</div>' +
+      '</div>';
+
+    function mount() {
+      const cost = document.getElementById('admCost');
+      const margin = document.getElementById('admMargin');
+      const priceOut = document.getElementById('admPrice');
+      const profitOut = document.getElementById('admProfit');
+      const file = document.getElementById('admFile');
+      if (!cost || !margin) return;
+
+      const calc = () => {
+        const c = Number(cost.value) || 0;
+        const m = Number(margin.value) || 0;
+        const price = c * (1 + m / 100);
+        priceOut.textContent = eur(price);
+        profitOut.textContent = c ? 'Margen bruto ' + eur(price - c) + ' por unidad' : '—';
+      };
+      cost.addEventListener('input', calc);
+      margin.addEventListener('input', calc);
+      calc();
+
+      if (file) {
+        file.addEventListener('change', function () {
+          const f = file.files && file.files[0];
+          if (!f) return;
+          const img = new Image();
+          const reader = new FileReader();
+          reader.onload = function () {
+            img.onload = function () {
+              const canvas = document.createElement('canvas');
+              const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+              canvas.width = img.width * scale;
+              canvas.height = img.height * scale;
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              document.getElementById('admImg').value = canvas.toDataURL('image/jpeg', 0.82);
+              ML.toast('Foto lista para guardar', 'ok');
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(f);
+        });
+      }
+    }
+
+    return { title: 'Panel — Traevoo', html, mount, cleanup: null };
+  };
+
+  ML.Views = V;
+})();

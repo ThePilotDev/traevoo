@@ -1,0 +1,37 @@
+name: Backup diario
+
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias del backup
+        run: npm install --prefix supabase
+
+      - name: Generar backup
+        run: node supabase/backup.mjs
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+      - name: Verificar que restaura
+        run: |
+          FILE=$(ls backups/traevoo-*.json | tail -n 1)
+          node supabase/restore.mjs --file="$FILE" --schema=restore_ci
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+      - name: Publicar artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: traevoo-backup-${{ github.run_id }}
+          path: backups/
+          retention-days: 30

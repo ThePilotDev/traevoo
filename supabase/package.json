@@ -1,0 +1,14 @@
+{
+  "name": "traevoo-db",
+  "private": true,
+  "type": "module",
+  "description": "Herramientas de base de datos de Traevoo (solo desarrollo).",
+  "scripts": {
+    "schema": "node db.mjs schema",
+    "seed": "node db.mjs seed",
+    "reset": "node db.mjs reset"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

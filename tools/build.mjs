@@ -1,0 +1,63 @@
+/* =========================================================
+   TRAEVOO — build estático para Cloudflare Pages
+   Uso:
+     node tools/build.mjs                 → producción
+     node tools/build.mjs --env=staging   → staging (noindex + badge)
+   ========================================================= */
+import { rm, mkdir, cp, readdir, stat, writeFile, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dist = join(root, 'dist');
+
+const envArg = process.argv.find((a) => a.startsWith('--env='));
+const envName = (envArg ? envArg.split('=')[1] : 'production').trim();
+if (!['production', 'staging'].includes(envName)) {
+  console.error('Entorno no válido: ' + envName);
+  process.exit(1);
+}
+
+const FILES = ['index.html', 'manifest.webmanifest', '404.html'];
+
+async function main() {
+  await rm(dist, { recursive: true, force: true });
+  await mkdir(dist, { recursive: true });
+
+  for (const f of FILES) {
+    if (existsSync(join(root, f))) await cp(join(root, f), join(dist, f));
+  }
+
+  await cp(join(root, 'assets'), join(dist, 'assets'), { recursive: true });
+
+  await mkdir(join(dist, 'brand'), { recursive: true });
+  await cp(join(root, 'brand', 'isotype.svg'), join(dist, 'brand', 'isotype.svg'));
+  if (existsSync(join(root, 'brand', 'isotype-inverse.svg'))) {
+    await cp(join(root, 'brand', 'isotype-inverse.svg'), join(dist, 'brand', 'isotype-inverse.svg'));
+  }
+  await cp(join(root, 'brand', 'icons'), join(dist, 'brand', 'icons'), { recursive: true });
+
+  // entorno
+  await cp(join(root, 'env', envName + '.js'), join(dist, 'env.js'));
+
+  // cabeceras (y noindex en staging)
+  let headers = await readFile(join(root, 'tools', '_headers'), 'utf8');
+  if (envName === 'staging') {
+    headers = headers.replace('/*\n', '/*\n  X-Robots-Tag: noindex, nofollow\n');
+  }
+  await writeFile(join(dist, '_headers'), headers, 'utf8');
+
+  let bytes = 0, count = 0;
+  async function walk(dir) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) await walk(full);
+      else { bytes += (await stat(full)).size; count++; }
+    }
+  }
+  await walk(dist);
+  console.log(`dist [${envName}] listo: ${count} archivos · ${(bytes / 1024 / 1024).toFixed(2)} MB`);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

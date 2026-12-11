@@ -1,0 +1,254 @@
+/* =========================================================
+   TRAEVOO — cliente Supabase sin dependencias (fetch)
+   Catálogo, auth (correo y Google), pedidos, favoritos,
+   solicitudes y newsletter. Si no hay configuración, la app
+   sigue funcionando en modo local.
+   ========================================================= */
+(function () {
+  const CFG = (ML.CONFIG && ML.CONFIG.supabase) || {};
+  const URL = (CFG.url || '').replace(/\/$/, '');
+  const KEY = CFG.key || '';
+  const SESSION_KEY = 'traevoo.session.v1';
+  const OAUTH_KEY = 'traevoo.oauth.v1';
+
+  function read(key, fallback) {
+    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+  }
+  function write(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  const SB = {
+    enabled: !!(URL && KEY),
+    session: null,
+    _refreshing: null,
+
+    async init() {
+      if (!this.enabled) return false;
+      this.session = read(SESSION_KEY, null);
+      if (this.session && this.session.expires_at && Date.now() > this.session.expires_at - 60000) {
+        await this.refresh();
+      }
+      return !!this.session;
+    },
+
+    headers(extra) {
+      const h = Object.assign({
+        apikey: KEY,
+        'Content-Type': 'application/json'
+      }, extra || {});
+      const token = this.session && this.session.access_token;
+      h.Authorization = 'Bearer ' + (token || KEY);
+      return h;
+    },
+
+    async rest(path, opts) {
+      const o = opts || {};
+      const res = await fetch(URL + '/rest/v1/' + path, {
+        method: o.method || 'GET',
+        headers: this.headers(o.headers),
+        body: o.body === undefined ? undefined : JSON.stringify(o.body)
+      });
+      if (res.status === 204) return null;
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+      if (!res.ok) {
+        const err = new Error((data && (data.message || data.hint)) || ('HTTP ' + res.status));
+        err.status = res.status;
+        err.detail = data;
+        throw err;
+      }
+      return data;
+    },
+
+    /* ---------- sesión ---------- */
+    _setSession(s) {
+      if (!s || !s.access_token) { this.session = null; write(SESSION_KEY, null); return null; }
+      const expires = s.expires_in ? Date.now() + s.expires_in * 1000 : (s.expires_at || 0);
+      this.session = { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: expires, user: s.user || (this.session && this.session.user) || null };
+      write(SESSION_KEY, this.session);
+      return this.session;
+    },
+
+    async refresh() {
+      if (!this.enabled) return null;
+      if (!this.session || !this.session.refresh_token) return null;
+      if (this._refreshing) return this._refreshing;
+      const self = this;
+      this._refreshing = (async function () {
+        try {
+          const res = await fetch(URL + '/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST',
+            headers: { apikey: KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: self.session.refresh_token })
+          });
+          if (!res.ok) { self._setSession(null); return null; }
+          const data = await res.json();
+          return self._setSession(data);
+        } catch (e) { return null; }
+        finally { self._refreshing = null; }
+      })();
+      return this._refreshing;
+    },
+
+    user() {
+      return (this.session && this.session.user) || null;
+    },
+
+    /* ---------- correo ---------- */
+    async signUp(email, password, name) {
+      const res = await fetch(URL + '/auth/v1/signup', {
+        method: 'POST',
+        headers: { apikey: KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, data: { name: name || '' } })
+      });
+      const data = await res.json().catch(function () { return null; });
+      if (!res.ok) return { ok: false, error: (data && (data.msg || data.message)) || 'No se pudo crear la cuenta' };
+      if (data && data.access_token) { this._setSession(data); return { ok: true, session: this.session }; }
+      return { ok: true, needsConfirmation: true };
+    },
+
+    async signIn(email, password) {
+      const res = await fetch(URL + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { apikey: KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json().catch(function () { return null; });
+      if (!res.ok) {
+        const msg = (data && (data.error_description || data.msg || data.message)) || 'Correo o contraseña incorrectos';
+        return { ok: false, error: msg };
+      }
+      this._setSession(data);
+      if (!this.session.user) await this.loadUser();
+      return { ok: true, session: this.session };
+    },
+
+    async loadUser() {
+      if (!this.enabled || !this.session) return null;
+      try {
+        const res = await fetch(URL + '/auth/v1/user', { headers: this.headers() });
+        if (!res.ok) return null;
+        const user = await res.json();
+        this.session.user = { id: user.id, email: user.email, name: (user.user_metadata && user.user_metadata.name) || (user.email || '').split('@')[0] };
+        write(SESSION_KEY, this.session);
+        return this.session.user;
+      } catch (e) { return null; }
+    },
+
+    async signOut() {
+      try {
+        if (this.session) await fetch(URL + '/auth/v1/logout', { method: 'POST', headers: this.headers() });
+      } catch (e) {}
+      this._setSession(null);
+    },
+
+    /* ---------- Google ---------- */
+    oauth(provider) {
+      if (!this.enabled) return false;
+      const redirect = location.origin + location.pathname;
+      try { sessionStorage.setItem(OAUTH_KEY, '1'); } catch (e) {}
+      location.href = URL + '/auth/v1/authorize?provider=' + encodeURIComponent(provider || 'google') +
+        '&redirect_to=' + encodeURIComponent(redirect);
+      return true;
+    },
+
+    /* Lee #access_token=... que devuelve Supabase al volver de Google */
+    async consumeOAuthHash() {
+      const raw = location.hash || '';
+      if (raw.indexOf('access_token=') === -1) return false;
+      const params = new URLSearchParams(raw.replace(/^#/, ''));
+      const access = params.get('access_token');
+      const refresh = params.get('refresh_token');
+      const expires = params.get('expires_in');
+      if (!access) return false;
+      this._setSession({ access_token: access, refresh_token: refresh, expires_in: Number(expires) || 3600 });
+      history.replaceState(null, '', location.pathname + location.search + '#/');
+      await this.loadUser();
+      return true;
+    },
+
+    /* ---------- catálogo ---------- */
+    async products() {
+      const rows = await this.rest('products?select=*&active=eq.true&order=sort_order.asc');
+      return (rows || []).map(function (r) {
+        return {
+          id: r.id, slug: r.slug, brand: r.brand, title: r.title, sub: r.subtitle || '',
+          cat: r.category, cond: r.condition || '', availability: r.availability,
+          price: Number(r.price_eur), compare: r.compare_eur ? Number(r.compare_eur) : 0,
+          img: r.image_url || 'assets/img/placeholder.svg',
+          specs: Array.isArray(r.specs) ? r.specs : [],
+          delivery: r.deliveries || ['express', 'smart'],
+          featured: !!r.featured, tags: r.tags || [],
+          added: (r.created_at || '').slice(0, 10)
+        };
+      });
+    },
+
+    /* ---------- pedidos ---------- */
+    async createOrder(order) {
+      const row = {
+        ref: order.ref,
+        user_id: this.session ? this.session.user && this.session.user.id : null,
+        customer: order.customer,
+        items: order.items,
+        subtotal_eur: order.subtotal,
+        delivery_key: order.deliveryKey,
+        delivery_eur: order.shipping,
+        discount_eur: order.off || 0,
+        total_eur: order.total,
+        rate_bs: order.rate,
+        total_bs: order.totalBs,
+        pay_method: order.pay,
+        status: order.status || 'recibido'
+      };
+      if (!row.user_id) delete row.user_id;
+      // return=minimal: la fila no se puede devolver porque la política de
+      // lectura solo permite ver pedidos propios y este puede ser de invitado.
+      return this.rest('orders', { method: 'POST', body: row, headers: { Prefer: 'return=minimal' } });
+    },
+
+    async myOrders() {
+      if (!this.session) return [];
+      return this.rest('orders?select=*&order=created_at.desc') || [];
+    },
+
+    async trackOrder(ref, email) {
+      const data = await this.rest('rpc/track_order', { method: 'POST', body: { p_ref: ref, p_email: email } });
+      return data || null;
+    },
+
+    /* ---------- favoritos ---------- */
+    async favorites() {
+      if (!this.session) return [];
+      const rows = await this.rest('favorites?select=product_id');
+      return (rows || []).map(function (r) { return r.product_id; });
+    },
+    async addFavorite(productId) {
+      if (!this.session) return;
+      try {
+        await this.rest('favorites', { method: 'POST', body: { user_id: this.session.user.id, product_id: productId } });
+      } catch (e) { if (e.status !== 409) throw e; }
+    },
+    async removeFavorite(productId) {
+      if (!this.session) return;
+      await this.rest('favorites?product_id=eq.' + encodeURIComponent(productId), { method: 'DELETE' });
+    },
+
+    /* ---------- solicitudes y newsletter ---------- */
+    async createRequest(data) {
+      return this.rest('requests', { method: 'POST', body: Object.assign({}, data, { user_id: this.session ? this.session.user && this.session.user.id : null }), headers: { Prefer: 'return=minimal' } });
+    },
+    async subscribe(email) {
+      try {
+        return await this.rest('newsletter', { method: 'POST', body: { email: email } });
+      } catch (e) {
+        if (e.status === 409) return null; // ya estaba suscrito
+        throw e;
+      }
+    }
+  };
+
+  ML.SB = SB;
+})();

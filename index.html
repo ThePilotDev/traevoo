@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Traevoo — Lo difícil de encontrar, más fácil de comprar</title>
+<meta name="description" content="Tienda independiente venezolana. Tecnología, calzado, relojes, fotografía y objetos seleccionados. Precios en bolívares a tasa BCV del día y entregas a toda Venezuela.">
+<meta name="theme-color" content="#F7F4EE">
+<meta property="og:title" content="Traevoo — Lo difícil de encontrar, más fácil de comprar">
+<meta property="og:description" content="Una selección de productos que valen la pena, con precio final en bolívares y entrega a toda Venezuela.">
+<meta property="og:type" content="website">
+<link rel="icon" href="brand/isotype.svg" type="image/svg+xml">
+<link rel="icon" href="brand/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+<a class="skip" href="#app">Saltar al contenido</a>
+
+<div class="announce">
+  <div class="container announce__in">
+    <span>Entregas a toda Venezuela</span>
+    <span class="announce__dot"></span>
+    <span>Pago en bolívares a tasa BCV</span>
+    <span class="announce__dot"></span>
+    <span>Atención por WhatsApp</span>
+  </div>
+</div>
+
+<header class="site-head" id="siteHead">
+  <div class="container head-in">
+    <a class="logo" href="#/" aria-label="Traevoo, inicio">
+      <svg class="logo__mark" viewBox="6 9 20 16.2" aria-hidden="true">
+        <path d="M9 9H23A3 3 0 0 1 26 12A3 3 0 0 1 23 15H9A3 3 0 0 1 6 12A3 3 0 0 1 9 9Z" fill="currentColor"/>
+        <path d="M13.2 9H18.8V22.4A2.8 2.8 0 0 1 13.2 22.4Z" fill="currentColor"/>
+        <path d="M21 9H23A3 3 0 0 1 26 12A3 3 0 0 1 23 15H21Z" fill="#5B79E6"/>
+      </svg>
+      <span class="logo__word">traevoo</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Principal">
+      <a href="#/" data-nav="inicio">Inicio</a>
+      <a href="#/tienda" data-nav="tienda">Tienda</a>
+      <a href="#/novedades" data-nav="novedades">Novedades</a>
+      <a href="#/ofertas" data-nav="ofertas">Ofertas</a>
+      <a href="#/categorias" data-nav="categorias">Categorías</a>
+      <a href="#/ayuda" data-nav="ayuda">Ayuda</a>
+    </nav>
+
+    <div class="head-actions">
+      <button class="icon-btn" data-action="open-search" aria-label="Buscar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6"/><path d="m16.2 16.2 4.3 4.3"/></svg>
+      </button>
+      <a class="icon-btn" href="#/cuenta?tab=favs" aria-label="Favoritos">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.4-4.4-7.4-9.3A4 4 0 0 1 12 8a4 4 0 0 1 7.4 2.7C19.4 15.6 12 20 12 20Z"/></svg>
+      </a>
+      <button class="icon-btn" data-action="open-auth" aria-label="Mi cuenta" id="accountBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.4" r="3.5"/><path d="M4.9 20c1.2-3.6 3.9-5.5 7.1-5.5s5.9 1.9 7.1 5.5"/></svg>
+        <span class="dot" id="accountDot" hidden></span>
+      </button>
+      <a class="icon-btn cart-btn" href="#/carrito" aria-label="Ver carrito">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 7.5h13l1.2 12a1.6 1.6 0 0 1-1.6 1.7H5.9a1.6 1.6 0 0 1-1.6-1.7l1.2-12Z"/><path d="M9 9V6.6a3 3 0 0 1 6 0V9"/></svg>
+        <span class="cart-count" id="cartCount" hidden>0</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="app" tabindex="-1"></main>
+
+<footer class="site-foot">
+  <div class="container">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="logo logo--foot" href="#/" aria-label="Traevoo">
+          <svg class="logo__mark" viewBox="6 9 20 16.2" aria-hidden="true">
+            <path d="M9 9H23A3 3 0 0 1 26 12A3 3 0 0 1 23 15H9A3 3 0 0 1 6 12A3 3 0 0 1 9 9Z" fill="currentColor"/>
+            <path d="M13.2 9H18.8V22.4A2.8 2.8 0 0 1 13.2 22.4Z" fill="currentColor"/>
+            <path d="M21 9H23A3 3 0 0 1 26 12A3 3 0 0 1 23 15H21Z" fill="#A8BCF5"/>
+          </svg>
+          <span class="logo__word">traevoo</span>
+        </a>
+        <p class="foot-blurb">Lo difícil de encontrar, más fácil de comprar. Una tienda pequeña con criterio, desde Caracas.</p>
+        <a class="foot-wa" href="#" data-action="whatsapp" data-msg="Hola Traevoo, quiero hacer una consulta.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-8.4 14.9L2.3 21.8l4.8-1.3A9.8 9.8 0 1 0 12 2.2Z"/><path d="M8.5 7.8c-.3.5-.7 1.2-.2 2.2.5 1 1.6 2.3 3 3 .9.5 1.9.8 2.5.4.4-.3.7-.8.8-1.1.1-.2 0-.4-.2-.5l-1.4-.7c-.2-.1-.4 0-.5.1l-.5.7c-.1.2-.3.2-.5.1-.8-.4-1.9-1.4-2.3-2.3-.1-.2 0-.4.1-.5l.6-.5c.1-.1.2-.3.1-.5l-.7-1.5c-.1-.2-.3-.3-.5-.2l-.7.3Z"/></svg>
+          Escríbenos por WhatsApp
+        </a>
+      </div>
+
+      <div class="foot-col">
+        <h4>Tienda</h4>
+        <a href="#/tienda">Todo el catálogo</a>
+        <a href="#/novedades">Novedades</a>
+        <a href="#/ofertas">Ofertas</a>
+        <a href="#/categorias">Categorías</a>
+        <a href="#/solicitar">Solicitar un producto</a>
+      </div>
+
+      <div class="foot-col">
+        <h4>Ayuda</h4>
+        <a href="#/ayuda#entregas">Entregas y plazos</a>
+        <a href="#/ayuda#pagos">Formas de pago</a>
+        <a href="#/ayuda#faq">Preguntas frecuentes</a>
+        <a href="#/pedidos">Seguir un pedido</a>
+      </div>
+
+      <div class="foot-col">
+        <h4>Legal</h4>
+        <a href="#/legal#terminos">Términos y condiciones</a>
+        <a href="#/legal#privacidad">Privacidad</a>
+        <a href="#/legal#devoluciones">Devoluciones y garantía</a>
+        <a href="#/legal#productos">Condición de los productos</a>
+      </div>
+    </div>
+
+    <div class="foot-rate" id="footRate"></div>
+
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> Traevoo. Caracas, Venezuela.</span>
+      <span class="foot-disclaimer">Traevoo es una tienda independiente. Los productos se adquieren a proveedores internacionales y se entregan bajo pedido; la disponibilidad y los plazos se confirman antes de procesar el pago.</span>
+      <a class="foot-admin" href="#/admin">Acceso interno</a>
+    </div>
+  </div>
+</footer>
+
+<nav class="tabbar" aria-label="Navegación rápida">
+  <a href="#/" data-tab="inicio">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-4.6v-6h-4.8v6H5a1 1 0 0 1-1-1v-9.4Z"/></svg>
+    <span>Inicio</span>
+  </a>
+  <a href="#/tienda" data-tab="explorar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6"/><path d="m16.2 16.2 4.3 4.3"/></svg>
+    <span>Explorar</span>
+  </a>
+  <a href="#/cuenta?tab=favs" data-tab="favs">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.4-4.4-7.4-9.3A4 4 0 0 1 12 8a4 4 0 0 1 7.4 2.7C19.4 15.6 12 20 12 20Z"/></svg>
+    <span>Favoritos</span>
+  </a>
+  <a href="#/pedidos" data-tab="pedidos">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.4v9.2L12 21l-8-4.4V7.4L12 3Z"/><path d="m4 7.4 8 4.4 8-4.4M12 11.8v9.2"/></svg>
+    <span>Pedidos</span>
+  </a>
+  <a href="#/cuenta" data-tab="cuenta">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.4" r="3.5"/><path d="M4.9 20c1.2-3.6 3.9-5.5 7.1-5.5s5.9 1.9 7.1 5.5"/></svg>
+    <span>Cuenta</span>
+  </a>
+</nav>
+
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+
+<script src="env.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/fx.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/supabase.js"></script>
+<script src="assets/js/views.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/telemetry.js"></script>
+</body>
+</html>

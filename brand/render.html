@@ -1,0 +1,160 @@
+﻿<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#F7F4EE;--ink:#15171A;--accent:#5B79E6;--accent-soft:#E9EDFB;--sky:#DDE6F7;--muted:#7C7E83;--line:rgba(21,23,26,.14)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:'Inter Tight',system-ui,sans-serif}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+  .serif{font-family:'Fraunces',Georgia,serif;font-weight:300;letter-spacing:-.03em;line-height:.95}
+  .eyebrow{font-size:1.4vmin;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  .logo{display:flex;align-items:center;gap:1.2vmin}
+  .logo img{width:4.2vmin}
+  .logo span{font-family:'Fraunces',serif;font-weight:500;font-size:3.2vmin;letter-spacing:-.02em}
+
+  /* ---------- iconos ---------- */
+  .icon{width:100%;height:100%;background:var(--ink);border-radius:22.5%;display:grid;place-items:center}
+  .icon img{width:52%}
+  .icon.flat{border-radius:0}
+  .icon img.small{width:40%}
+
+  /* ---------- OG ---------- */
+  .og{height:100%;padding:7vmin;display:flex;flex-direction:column;justify-content:space-between;background:var(--paper)}
+  .og h1{font-size:9vmin}
+  .og .foot{display:flex;justify-content:space-between;align-items:flex-end;font-size:2vmin;color:var(--muted)}
+
+  /* ---------- post ---------- */
+  .post{padding:6vmin;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:2.4vmin;height:100%}
+  .post h1{font-size:7.4vmin;max-width:16ch}
+  .post .media{position:relative;overflow:hidden;border-radius:.4vmin;min-height:0}
+  .post .media img{width:100%;height:100%;object-fit:cover}
+  .post .row{display:flex;justify-content:space-between;align-items:flex-end}
+  .post .price{font-family:'Fraunces',serif;font-size:5.4vmin;font-weight:400;line-height:1}
+  .post .bs{font-size:1.8vmin;color:var(--muted);margin-top:.6vmin}
+  .post .tag{font-size:1.5vmin;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+
+  /* ---------- story ---------- */
+  .story{height:100%;background:var(--ink);color:var(--paper);padding:9vmin;display:flex;flex-direction:column;justify-content:space-between}
+  .story h1{font-size:12.4vmin;max-width:12ch;color:var(--paper)}
+  .story h1 em{font-style:italic;color:#A8BCF5}
+  .story .media{position:absolute;right:-10vmin;bottom:24vmin;width:56vmin;height:56vmin;overflow:hidden;border-radius:50%;opacity:.95}
+  .story .media img{width:100%;height:100%;object-fit:cover}
+  .story .cta{display:inline-flex;align-items:center;gap:1.4vmin;font-size:2.4vmin;border-bottom:1px solid rgba(247,244,238,.4);padding-bottom:1vmin;width:max-content}
+  .story .logo span{color:var(--paper)}
+
+  /* ---------- oferta ---------- */
+  .offer{height:100%;padding:6.5vmin;display:flex;flex-direction:column;gap:3.5vmin;background:var(--sky)}
+  .offer .head{display:flex;justify-content:space-between;align-items:center}
+  .offer h1{font-size:8.5vmin;max-width:16ch}
+  .offer .media{flex:1;overflow:hidden;border-radius:.4vmin}
+  .offer .media img{width:100%;height:100%;object-fit:cover}
+  .offer .row{display:flex;justify-content:space-between;align-items:flex-end}
+  .offer .price{font-family:'Fraunces',serif;font-size:8vmin;line-height:1}
+  .offer .ref{font-size:2vmin;color:var(--muted);text-decoration:line-through}
+  .offer .badge{background:var(--ink);color:var(--paper);font-size:1.6vmin;letter-spacing:.14em;text-transform:uppercase;padding:1vmin 1.6vmin;border-radius:.3vmin}
+
+  /* ---------- hoja de marca ---------- */
+  .sheet{height:100%;padding:8vmin;display:flex;flex-direction:column;gap:5vmin}
+  .sheet .head{display:flex;justify-content:space-between;align-items:flex-start}
+  .sheet h2{font-size:3vmin;font-family:'Inter Tight';font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:2vmin}
+  .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:1.5vmin}
+  .sw{border-radius:.4vmin;overflow:hidden;border:1px solid var(--line)}
+  .sw .chip{height:9vmin}
+  .sw .meta{padding:1.2vmin;font-size:1.3vmin;line-height:1.4;background:#fff}
+  .sw .meta b{display:block;font-weight:500}
+  .type-row{display:flex;align-items:baseline;gap:3vmin;border-top:1px solid var(--line);padding-top:2vmin}
+  .type-row .big{font-size:9vmin}
+  .type-row .mid{font-size:4vmin}
+  .type-row .small{font-size:1.6vmin;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .marks{display:flex;gap:4vmin;align-items:flex-end}
+  .marks img{height:14vmin}
+  .dark-tile{background:var(--ink);padding:4vmin;border-radius:.5vmin}
+</style></head>
+<body><div class="stage" id="stage"></div>
+<script>
+const A = new URLSearchParams(location.search).get('a') || 'icon';
+const stage = document.getElementById('stage');
+const LOGO = `<div class="logo"><img src="isotype.svg" alt=""><span>traevoo</span></div>`;
+const LOGO_DARK = `<div class="logo"><img src="isotype-inverse.svg" alt=""><span style="color:var(--paper)">traevoo</span></div>`;
+
+const assets = {
+  icon: `<div class="icon"><img src="isotype-inverse.svg" alt=""></div>`,
+  maskable: `<div class="icon flat"><img class="small" src="isotype-inverse.svg" alt=""></div>`,
+  og: `<div class="og">
+        ${LOGO}
+        <h1 class="serif">Lo difícil de encontrar,<br><em style="font-style:italic;color:var(--accent)">más fácil</em> de comprar.</h1>
+        <div class="foot"><span>traevoo.com</span><span>Entregas a toda Venezuela</span></div>
+      </div>`,
+  post: `<div class="post">
+        <div style="display:flex;justify-content:space-between;align-items:center">${LOGO}<span class="tag">Nuevo en Traevoo</span></div>
+        <h1 class="serif">El silencio también<br>se elige.</h1>
+        <div class="media" style="max-height:52vh"><img src="../assets/img/headphones.jpg" alt=""></div>
+        <div class="row">
+          <div><div class="serif" style="font-size:4.5vmin;line-height:1">Sony WH-1000XM4</div><div class="bs">Cancelación de ruido · Como nuevo</div></div>
+          <div style="text-align:right"><div class="price">€148</div><div class="bs">Bs 173.851</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:2vmin;font-size:1.6vmin;color:var(--muted)"><span>Traevoo Express · 7–10 días</span><span>traevoo.com</span></div>
+      </div>`,
+  story: `<div class="story">
+        <div style="display:flex;justify-content:space-between;align-items:center">${LOGO_DARK}<span class="eyebrow" style="color:rgba(247,244,238,.5)">Diciembre 2026</span></div>
+        <h1 class="serif">Lo difícil<br>de encontrar,<br><em>más fácil</em><br>de comprar.</h1>
+        <div class="media"><img src="../assets/img/camera.jpg" alt=""></div>
+        <div style="display:flex;flex-direction:column;gap:3vmin">
+          <span class="cta">Ver la selección <span>→</span></span>
+          <span style="font-size:1.8vmin;color:rgba(247,244,238,.45)">traevoo.com</span>
+        </div>
+      </div>`,
+  offer: `<div class="offer">
+        <div class="head">${LOGO}<span class="badge">Oferta seleccionada</span></div>
+        <h1 class="serif">Por debajo de su<br>precio de referencia.</h1>
+        <div class="media"><img src="../assets/img/watch2.jpg" alt=""></div>
+        <div class="row">
+          <div><div class="serif" style="font-size:5vmin;line-height:1">Cronógrafo suizo</div><div class="bs">Acero · correa de cuero</div></div>
+          <div style="text-align:right"><div class="price">€235</div><div class="ref">€450</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:1.6vmin;color:var(--muted)"><span>Precio de referencia del fabricante</span><span>traevoo.com</span></div>
+      </div>`,
+  sheet: `<div class="sheet">
+        <div class="head">
+          <div>${LOGO}</div>
+          <div style="text-align:right"><div class="eyebrow">Manual de marca · v1.0</div><div style="font-size:1.6vmin;color:var(--muted);margin-top:.6vmin">Diciembre 2026</div></div>
+        </div>
+        <div>
+          <h2>Logotipo</h2>
+          <div class="marks">
+            <img src="logo-horizontal.svg" alt="" style="width:42vw">
+            <div class="dark-tile"><img src="logo-horizontal-inverse.svg" alt="" style="width:31vw"></div>
+          </div>
+        </div>
+        <div>
+          <h2>Color</h2>
+          <div class="swatches">
+            <div class="sw"><div class="chip" style="background:#F7F4EE"></div><div class="meta"><b>Marfil</b>#F7F4EE</div></div>
+            <div class="sw"><div class="chip" style="background:#15171A"></div><div class="meta"><b>Carbón</b>#15171A</div></div>
+            <div class="sw"><div class="chip" style="background:#5B79E6"></div><div class="meta"><b>Azul Traevoo</b>#5B79E6</div></div>
+            <div class="sw"><div class="chip" style="background:#A8BCF5"></div><div class="meta"><b>Azul claro</b>#A8BCF5</div></div>
+            <div class="sw"><div class="chip" style="background:#DDE6F7"></div><div class="meta"><b>Cielo</b>#DDE6F7</div></div>
+            <div class="sw"><div class="chip" style="background:#EFEAE1"></div><div class="meta"><b>Arena</b>#EFEAE1</div></div>
+          </div>
+        </div>
+        <div>
+          <h2>Tipografía</h2>
+          <div class="type-row"><span class="serif big">Aa</span><span class="serif mid">Fraunces · titulares</span><span class="small">Inter Tight · interfaz</span></div>
+        </div>
+        <div>
+          <h2>Isotipo</h2>
+          <div class="marks" style="align-items:center">
+            <div class="icon" style="width:18vmin;height:18vmin"><img src="isotype-inverse.svg" alt=""></div>
+            <img src="isotype.svg" style="height:12vmin" alt="">
+            <img src="isotype.svg" style="height:5vmin" alt="">
+            <img src="isotype.svg" style="height:2.6vmin" alt="">
+          </div>
+        </div>
+      </div>`
+};
+
+stage.innerHTML = assets[A] || assets.icon;
+</script>
+</body></html>

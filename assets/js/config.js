@@ -1,0 +1,82 @@
+/* =========================================================
+   TRAEVOO — configuración del negocio
+   Cambia aquí marca, tasa, entregas y datos de cobro.
+   ========================================================= */
+window.ML = window.ML || {};
+
+ML.CONFIG = {
+  brand: 'Traevoo',
+  legalName: 'Traevoo C.A.',
+  claim: 'Lo difícil de encontrar, más fácil de comprar.',
+  domain: 'traevoo.com',
+  email: 'hola@traevoo.com',
+  whatsapp: '584120000000',          // formato internacional, sin + ni espacios
+  instagram: 'traevoo',
+  city: 'Caracas, Venezuela',
+
+  // ---- Supabase --------------------------------------------------------
+  // La publishable key está diseñada para el navegador: no da acceso a nada
+  // que las políticas RLS no permitan. Nunca pongas aquí la service_role.
+  supabase: (window.__ENV__ && window.__ENV__.supabase) || {
+    url: 'https://kvaltsoikkxmcgfrprfv.supabase.co',
+    key: 'sb_publishable_b_rk62fgVkXsJqe_WViSCw_p0g70K68'
+  },
+
+  // ---- Tasa de cambio -------------------------------------------------
+  // source: 'oficial' (BCV) o 'paralelo'.
+  // spread: ajuste que cubre TU costo real de comprar divisas.
+  // OJO: hoy el euro paralelo está ~15,7% arriba del BCV. Si el spread no
+  // cubre esa brecha, pierdes dinero en cada venta.
+  fx: {
+    source: 'oficial',
+    spread: 0.15,
+    fallbackEur: 1021.45,
+    fallbackUsd: 938.40,
+    ttlMs: 6 * 60 * 60 * 1000,
+    endpointEur: 'https://ve.dolarapi.com/v1/euros',
+    endpointUsd: 'https://ve.dolarapi.com/v1/dolares'
+  },
+
+  // ---- Entregas Traevoo (EUR) -----------------------------------------
+  delivery: {
+    express: {
+      label: 'Traevoo Express',
+      icon: 'bolt',
+      days: '7–10 días',
+      leadMin: 7, leadMax: 10,
+      price: 24.9,
+      note: 'Entrega prioritaria. Recibe tu compra en menos tiempo.',
+      short: 'Prioritaria'
+    },
+    smart: {
+      label: 'Traevoo Smart',
+      icon: 'box',
+      days: '18–25 días',
+      leadMin: 18, leadMax: 25,
+      price: 11.9,
+      note: 'Entrega económica. Ahorra eligiendo una entrega más pausada.',
+      short: 'Económica'
+    },
+    now: {
+      label: 'Traevoo Now',
+      icon: 'clock',
+      days: '24–48 h',
+      leadMin: 1, leadMax: 2,
+      price: 4.9,
+      note: 'Entrega desde inventario en Venezuela. Disponible próximamente.',
+      short: 'Próximamente',
+      disabled: true
+    }
+  },
+  freeDeliveryFrom: 280,             // Express gratis desde este monto en EUR
+  rateLockMinutes: 20,
+
+  coupon: { code: 'BIENVENIDA10', off: 0.10 },
+
+  // ---- Datos de cobro --------------------------------------------------
+  pay: {
+    pagomovil: { bank: 'Banesco', phone: '0412-000 00 00', id: 'V-00.000.000', holder: 'Traevoo C.A.' },
+    binance:   { id: '123 456 789', mail: 'pagos@traevoo.com' },
+    zelle:     { mail: 'pagos@traevoo.com', holder: 'Traevoo LLC' }
+  }
+};

@@ -1,0 +1,20 @@
+﻿# dependencias y artefactos
+node_modules/
+supabase/node_modules/
+dist/
+preview/
+backups/
+.browser/
+.wrangler/
+
+# credenciales
+.env
+.env.*
+*.pem
+
+# sistema
+.DS_Store
+Thumbs.db
+
+# temporal
+_dbtest/
