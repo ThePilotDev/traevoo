@@ -8,6 +8,8 @@ on:
 jobs:
   backup:
     runs-on: ubuntu-latest
+    env:
+      HAS_DB_PASS: ${{ secrets.SUPABASE_DB_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -19,14 +21,14 @@ jobs:
         run: npm install --prefix supabase
 
       - name: Generar backup
-        if: ${{ secrets.SUPABASE_DB_PASSWORD != '' }}
+        if: env.HAS_DB_PASS == 'true'
         run: node supabase/backup.mjs
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_POOLER_HOST: aws-0-us-east-2.pooler.supabase.com
 
       - name: Verificar restauracion
-        if: ${{ secrets.SUPABASE_DB_PASSWORD != '' }}
+        if: env.HAS_DB_PASS == 'true'
         run: |
           FILE=$(ls backups/traevoo-*.json | tail -n 1)
           node supabase/restore.mjs --file="$FILE" --schema=restore_ci
@@ -35,10 +37,11 @@ jobs:
           SUPABASE_POOLER_HOST: aws-0-us-east-2.pooler.supabase.com
 
       - name: Aviso si falta la contrasena
-        if: ${{ secrets.SUPABASE_DB_PASSWORD == '' }}
+        if: env.HAS_DB_PASS != 'true'
         run: echo "::notice::Falta SUPABASE_DB_PASSWORD. No se genero backup."
 
       - name: Publicar artefacto
+        if: env.HAS_DB_PASS == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: traevoo-backup-${{ github.run_id }}

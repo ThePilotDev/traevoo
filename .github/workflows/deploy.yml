@@ -13,6 +13,8 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    env:
+      HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +31,7 @@ jobs:
         run: node tools/build.mjs --env=staging
 
       - name: Deploy a Cloudflare Pages
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        if: env.HAS_CF_TOKEN == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -41,7 +43,7 @@ jobs:
             --commit-dirty=true
 
       - name: Aviso si faltan secretos
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' }}
+        if: env.HAS_CF_TOKEN != 'true'
         run: |
           echo "::notice::Falta CLOUDFLARE_API_TOKEN. El build paso, pero no se desplego."
           echo "Crea un token con permiso Cloudflare Pages: Edit y guardalo en Settings > Secrets > Actions."
