@@ -515,6 +515,14 @@
       if (t) t.textContent = tab === 'register' ? 'Crea tu cuenta' : 'Bienvenido de vuelta';
       return;
     }
+    if (a === 'accept-cart') {
+      e.preventDefault();
+      S.acceptCartChanges();
+      ML.cartCheck = [];
+      render();
+      ML.toast('Carrito actualizado', 'ok');
+      return;
+    }
     if (a === 'retry-rate') {
       e.preventDefault();
       F.load(true).then(function () { render(); });
@@ -1198,8 +1206,15 @@
     if (kind === 'checkout') {
       e.preventDefault();
       if (!S.cartLines().length) { location.hash = '#/carrito'; return; }
+      if (ML.cartCheck && ML.cartCheck.length) {
+        ML.toast('Acepta los cambios del carrito antes de pagar', 'err');
+        location.hash = '#/carrito';
+        return;
+      }
       if (!form.checkValidity()) { form.reportValidity(); return; }
-      S.setDelivery(String(fd.get('delivery') || 'express'));
+      const opts = S.deliveryOptions();
+      const chosen = String(fd.get('delivery') || '');
+      S.setDelivery(opts.indexOf(chosen) > -1 ? chosen : (opts[0] || 'express'));
       const customer = {
         name: String(fd.get('name') || '').trim(),
         email: String(fd.get('email') || '').trim(),
@@ -1840,7 +1855,18 @@
     });
   }
 
-  window.addEventListener('hashchange', render);
+  window.addEventListener('hashchange', function () {
+    const p = parse().path;
+    if ((p === '/carrito' || p === '/checkout') && ML.SB && ML.SB.enabled) {
+      ML.SB.products().then(function (list) {
+        if (list) S.setCatalog(list);
+        ML.cartCheck = S.checkCart();
+        render();
+      }).catch(function () { ML.cartCheck = S.checkCart(); render(); });
+      return;
+    }
+    render();
+  });
   S.onChange(function () { updateChrome(); });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

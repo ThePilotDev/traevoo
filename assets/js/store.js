@@ -125,8 +125,10 @@
       if (max < 1) return false;
       const key = this.lineKey(id, variantId);
       const line = this.state.cart.find((l) => this.lineKey(l.id, l.variantId) === key);
+      const v = this.variantOf(p, variantId);
+      const unit = (v && Number(v.price)) ? Number(v.price) : p.price;
       if (line) line.qty = Math.min(max, line.qty + (qty || 1));
-      else this.state.cart.push({ id: id, qty: Math.min(max, qty || 1), variantId: variantId || null });
+      else this.state.cart.push({ id: id, qty: Math.min(max, qty || 1), variantId: variantId || null, price: unit, title: p.brand + ' ' + p.title });
       this.save();
       return true;
     },
@@ -142,6 +144,50 @@
       this.state.cart = this.state.cart.filter((l) => this.lineKey(l.id, l.variantId) !== idOrKey && l.id !== idOrKey);
       this.save();
     },
+    /** Compara el carrito con el catálogo actual. */
+    checkCart() {
+      const out = [];
+      (this.state.cart || []).forEach((l) => {
+        const p = this.byId(l.id);
+        const key = this.lineKey(l.id, l.variantId);
+        if (!p || !this.isAvailable(p)) {
+          out.push({ key: key, type: 'missing', label: p ? p.title : (l.title || 'Producto retirado') });
+          return;
+        }
+        const v = this.variantOf(p, l.variantId);
+        const price = (v && Number(v.price)) ? Number(v.price) : p.price;
+        if (l.price !== undefined && Math.abs(Number(l.price) - price) > 0.005) {
+          out.push({ key: key, type: 'price', label: p.title, old: Number(l.price), now: price });
+        }
+        const max = this.maxQty(p, l.variantId);
+        if (max > 0 && l.qty > max) {
+          out.push({ key: key, type: 'stock', label: p.title, max: max, qty: l.qty });
+        }
+      });
+      return out;
+    },
+
+    /** Aplica los cambios detectados: quita agotados, ajusta precios y cantidades. */
+    acceptCartChanges() {
+      this.state.cart = (this.state.cart || []).map((l) => {
+        const p = this.byId(l.id);
+        if (!p || !this.isAvailable(p)) return null;
+        const v = this.variantOf(p, l.variantId);
+        const price = (v && Number(v.price)) ? Number(v.price) : p.price;
+        const max = this.maxQty(p, l.variantId);
+        return { id: l.id, variantId: l.variantId || null, price: price, qty: Math.max(1, Math.min(max || l.qty, l.qty)) };
+      }).filter(Boolean);
+      this.save();
+    },
+
+    /** Métodos de entrega disponibles para TODAS las líneas del carrito. */
+    deliveryOptions() {
+      const lines = this.cartLines();
+      if (!lines.length) return [];
+      const sets = lines.map((l) => (l.p.delivery || []).filter((k) => ML.CONFIG.delivery[k] && !ML.CONFIG.delivery[k].disabled));
+      return sets.reduce((a, b) => a.filter((k) => b.indexOf(k) > -1));
+    },
+
     clearCart() { this.state.cart = []; this.save(); },
     setDelivery(key) { this.state.delivery = key; this.save(); },
     setCoupon(code) {

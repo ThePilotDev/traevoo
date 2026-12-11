@@ -600,9 +600,19 @@
     const t = S.totals();
     if (!t.lines.length) return { title: 'Carrito — Traevoo', html: emptyCart(), cleanup: null };
 
+    const changes = ML.cartCheck || S.checkCart();
+    const aviso = changes.length
+      ? '<div class="cart-warning"><strong>Hay cambios en tu carrito</strong><ul>' + changes.map(function (c) {
+          if (c.type === 'missing') return '<li>' + esc(c.label) + ' ya no está disponible y se quitará.</li>';
+          if (c.type === 'price') return '<li>' + esc(c.label) + ': ' + usd(c.old) + ' → <strong>' + usd(c.now) + '</strong></li>';
+          return '<li>' + esc(c.label) + ': solo quedan ' + c.max + ' unidades.</li>';
+        }).join('') + '</ul><button class="btn btn--primary btn--sm" type="button" data-action="accept-cart">Aceptar cambios</button></div>'
+      : '';
+
     const html =
       '<div class="container page-pad">' +
         '<div class="page-head page-head--tight"><p class="eyebrow">Paso 1 de 2</p><h1 class="page-title">Tu <em>carrito</em></h1><p class="page-sub">' + t.count + ' ' + (t.count === 1 ? 'pieza' : 'piezas') + ' · precio final en bolívares a la tasa de hoy.</p></div>' +
+        aviso +
         '<div class="cart-grid">' +
           '<div class="cart-lines">' +
             t.lines.map((l) =>
@@ -635,7 +645,7 @@
 
             '<div class="summary__block">' +
               '<span class="eyebrow">Entrega</span>' +
-              Object.keys(C.delivery).map((k) => {
+              S.deliveryOptions().concat(Object.keys(C.delivery).filter((k) => S.deliveryOptions().indexOf(k) === -1)).map((k) => {
                 const d = C.delivery[k];
                 const free = k === 'express' && t.subtotal - t.off >= C.freeDeliveryFrom;
                 if (d.disabled) {
@@ -676,6 +686,13 @@
      ======================================================= */
   V.checkout = function () {
     const t = S.totals();
+    if (ML.cartCheck && ML.cartCheck.length) {
+      return {
+        title: 'Pago — Traevoo',
+        html: '<div class="container page-pad"><div class="empty"><span class="empty__mark">' + ico('clock') + '</span><h2>Revisa tu carrito</h2><p>Hay cambios de precio o disponibilidad que necesitas aceptar antes de pagar.</p><a class="btn btn--primary" href="#/carrito">Revisar el carrito</a></div></div>',
+        cleanup: null
+      };
+    }
     if (!F.rate || !(Number(F.rate.bcv) > 0)) {
       return {
         title: 'Pago — Traevoo',
@@ -737,7 +754,8 @@
               '<h2 class="co-title"><span>02</span> Entrega</h2>' +
               Object.keys(C.delivery).map((k) => {
                 const d = C.delivery[k];
-                if (d.disabled) return '<div class="ship-opt ship-opt--wide is-off"><span class="ship-opt__ic">' + ico(d.icon) + '</span><span class="ship-opt__body"><strong>' + d.label + '</strong><small>' + d.note + '</small></span><span class="ship-opt__price">—</span></div>';
+                const compatible = S.deliveryOptions().indexOf(k) > -1;
+                if (d.disabled || !compatible) return '<div class="ship-opt ship-opt--wide is-off"><span class="ship-opt__ic">' + ico(d.icon) + '</span><span class="ship-opt__body"><strong>' + d.label + '</strong><small>' + d.note + '</small></span><span class="ship-opt__price">—</span></div>';
                 const free = k === 'express' && t.subtotal - t.off >= C.freeDeliveryFrom;
                 return '<label class="ship-opt ship-opt--wide"><input type="radio" name="delivery" value="' + k + '"' + (t.deliveryKey === k ? ' checked' : '') + '>' +
                   '<span class="ship-opt__ic">' + ico(d.icon) + '</span>' +
