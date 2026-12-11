@@ -983,6 +983,27 @@
       location.hash = base + (params.length ? '?' + params.join('&') : '');
       return;
     }
+    if (kind === 'smart') {
+      e.preventDefault();
+      const cfg = Object.assign({}, (ML.settings && ML.settings.smartcart) || (ML.SMART ? ML.SMART.cfg : {}));
+      const tiers = [];
+      for (let i = 0; i < 3; i++) {
+        const min = Number(fd.get('t' + i + 'min'));
+        const off = Number(fd.get('t' + i + 'off'));
+        if (min > 0 && off > 0) tiers.push({ min: min, off: off });
+      }
+      cfg.tiers = tiers;
+      cfg.enabled = true;
+      ML.SB.saveSetting('smartcart', cfg).then(function (r) {
+        if (!r.ok) { ML.toast('No se pudo guardar', 'err'); return; }
+        ML.settings = ML.settings || {};
+        ML.settings.smartcart = cfg;
+        ML.SMART.load(cfg);
+        ML.toast('Niveles de SmartCart actualizados', 'ok');
+        render();
+      });
+      return;
+    }
     if (kind === 'margins') {
       e.preventDefault();
       const rows = ML.CATS.map(function (c) {
@@ -1491,6 +1512,41 @@
     ML._costBreak = out;
   }
 
+  async function loadSmartStats() {
+    const box = document.getElementById('smartStats');
+    if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
+    try {
+      const rows = await ML.SB.rest('orders?select=total_eur,smartcart_usd');
+      const list = rows || [];
+      if (!list.length) { ML.smartStatsHtml = '<span class="hint">Aún no hay pedidos para medir.</span>'; box.innerHTML = ML.smartStatsHtml; return; }
+      const total = list.reduce(function (a2, o) { return a2 + Number(o.total_eur || 0); }, 0);
+      const avg = total / list.length;
+      const conDto = list.filter(function (o) { return Number(o.smartcart_usd) > 0; }).length;
+      const dto = list.reduce(function (a2, o) { return a2 + Number(o.smartcart_usd || 0); }, 0);
+      ML.smartStatsHtml = '<div class="smart__row"><span>Ticket medio</span><strong>' + ML.fmtUSD(avg) + '</strong></div>' +
+        '<div class="smart__row"><span>Pedidos con ahorro</span><strong>' + Math.round(conDto / list.length * 100) + '%</strong></div>' +
+        '<div class="smart__row"><span>Ahorro entregado</span><strong>' + ML.fmtUSD(dto) + '</strong></div>';
+      box.innerHTML = ML.smartStatsHtml;
+    } catch (e) { box.innerHTML = '<span class="hint">Sin datos.</span>'; }
+  }
+
+  async function refreshSmart() {
+    if (!ML.SMART) return;
+    const lines = S.cartLines();
+    if (!lines.length) { ML.smartPct = 0; ML.smartCapped = false; return; }
+    const subtotal = lines.reduce(function (a2, l) { return a2 + (l.price || l.p.price) * l.qty; }, 0);
+    const qty = lines.reduce(function (a2, l) { return a2 + l.qty; }, 0);
+    const nom = ML.SMART.nominal(subtotal, qty);
+    ML.smartNominal = nom;
+    if (!nom.off) { ML.smartPct = 0; ML.smartCapped = false; ML.smartEligible = null; return; }
+    if (!(ML.SB && ML.SB.enabled)) { ML.smartPct = nom.off; return; }
+    const items = lines.map(function (l) { return { id: l.p.id, price: l.price || l.p.price, qty: l.qty }; });
+    const res = await ML.SB.smartQuote(items, nom.off);
+    ML.smartPct = Number(res && res.pct) || 0;
+    ML.smartCapped = !!(res && res.capped);
+    ML.smartEligible = (res && Array.isArray(res.eligible)) ? res.eligible : null;
+  }
+
   async function syncCart() {
     if (!(ML.SB && ML.SB.enabled && ML.SB.session)) return;
     try {
@@ -1820,6 +1876,7 @@
         if (u) {
           S.login(u.email, u.name);
           await loadIdentity();
+          if (location.hash.indexOf('/admin') > -1) loadSmartStats();
           await syncCart();
           setTimeout(maybeCompleteProfile, 900);
         } else if (S.state.user) {
@@ -1845,9 +1902,11 @@
         ML.margins = {};
         (cs || []).forEach(function (r) { ML.margins[r.category] = Number(r.margin_pct); });
         ML.settings = await ML.SB.settings();
+        if (ML.SMART) ML.SMART.load(ML.settings.smartcart);
       } catch (e) {}
       if (ML.SB.session) {
         await loadIdentity();
+        if (location.hash.indexOf('/admin') > -1) loadSmartStats();
         await syncOrders();
         if (ML.remoteOrders && ML.remoteOrders.length) render();
       }
@@ -1874,12 +1933,13 @@
 
   window.addEventListener('hashchange', function () {
     const p = parse().path;
+    if (p === '/admin') setTimeout(function () { render(); loadSmartStats(); }, 50);
     if ((p === '/carrito' || p === '/checkout') && ML.SB && ML.SB.enabled) {
       ML.SB.products().then(function (list) {
         if (list) S.setCatalog(list);
         ML.cartCheck = S.checkCart();
-        render();
-      }).catch(function () { ML.cartCheck = S.checkCart(); render(); });
+        refreshSmart().then(function () { render(); });
+      }).catch(function () { ML.cartCheck = S.checkCart(); refreshSmart().then(function () { render(); }); });
       return;
     }
     render();
@@ -1888,7 +1948,7 @@
     updateChrome();
     if (ML.SB && ML.SB.enabled && ML.SB.session) {
       clearTimeout(ML._cartTimer);
-      ML._cartTimer = setTimeout(function () { ML.SB.saveCart(S.state.cart); }, 700);
+      ML._cartTimer = setTimeout(function () { ML.SB.saveCart(S.state.cart); refreshSmart(); }, 700);
     }
   });
 

@@ -67,6 +67,27 @@
     return '<div class="grid-cards ' + (cls || '') + '">' + list.map((p) => card(p, opts)).join('') + '</div>';
   }
 
+  function smartBlock(t) {
+    if (!ML.SMART || !t.lines.length) return '';
+    const nom = ML.SMART.nominal(t.subtotal, t.count);
+    if (!nom.off && !nom.next) return '';
+    const next = nom.next;
+    const pct = next ? Math.min(100, Math.round((t.subtotal / next.min) * 100)) : 100;
+    const bar = '<div class="smart__bar"><span style="width:' + pct + '%"></span></div>';
+    if (t.smartOff > 0) {
+      return '<div class="smart">' +
+        '<div class="smart__row"><strong>Ahorro SmartCart −' + t.smartPct + '%</strong><span>−' + usd(t.smartOff) + '</span></div>' +
+        (ML.smartCapped ? '<p class="hint">Ajustado para no romper el margen de las piezas.</p>' : '') +
+        (next ? '<p class="hint">Con ' + usd(next.min) + ' llegas a ' + next.off + '%.</p>' : '') +
+        bar +
+      '</div>';
+    }
+    return '<div class="smart">' +
+      '<p class="hint">' + (next ? 'Te faltan ' + usd(nom.missing) + ' para ' + next.off + '% de ahorro' : 'Añade más piezas para ahorrar') + '</p>' +
+      bar +
+    '</div>';
+  }
+
   function secHead(num, title, href, cta, blurb) {
     return '<div class="sec-head">' +
       '<div class="sec-head__main"><span class="sec-num">' + num + '</span><div>' +
@@ -641,8 +662,10 @@
             '<h2 class="summary__title">Resumen</h2>' +
             '<div class="summary__row"><span>Subtotal</span><span>' + usd(t.subtotal) + '</span></div>' +
             (t.couponOff ? '<div class="summary__row summary__row--off"><span>Descuento ' + t.coupon.code + '</span><span>−' + usd(t.couponOff) + '</span></div>' : '') +
+            (t.smartOff ? '<div class="summary__row summary__row--off"><span>SmartCart −' + t.smartPct + '%</span><span>−' + usd(t.smartOff) + '</span></div>' : '') +
           (t.payOff ? '<div class="summary__row summary__row--off"><span>Pago en divisas −' + t.discount + '%</span><span>−' + usd(t.payOff) + '</span></div>' : '') +
 
+            smartBlock(t) +
             '<div class="summary__block">' +
               '<span class="eyebrow">Entrega</span>' +
               S.deliveryOptions().concat(Object.keys(C.delivery).filter((k) => S.deliveryOptions().indexOf(k) === -1)).map((k) => {
@@ -1251,6 +1274,20 @@
                 '</div>' +
                 '<button class="btn btn--primary btn--block" type="submit" style="margin-top:12px">Guardar márgenes</button>' +
               '</form>' +
+            '</div>' +
+
+            '<div class="panel">' +
+              '<h2 class="panel__title">' + ico('bolt') + ' SmartCart</h2>' +
+              '<form data-form="smart">' +
+                '<div class="margin-grid">' +
+                  (ML.SMART ? ML.SMART.cfg.tiers : []).slice(0, 3).map(function (t, i) {
+                    return '<label class="field"><span>Desde US$</span><input name="t' + i + 'min" type="number" min="0" step="10" value="' + t.min + '"></label>' +
+                           '<label class="field"><span>Descuento %</span><input name="t' + i + 'off" type="number" min="0" max="30" step="1" value="' + t.off + '"></label>';
+                  }).join('') +
+                '</div>' +
+                '<button class="btn btn--primary btn--block" type="submit" style="margin-top:12px">Guardar niveles</button>' +
+              '</form>' +
+              '<div class="smart-stats" id="smartStats">' + (ML.smartStatsHtml || '<span class="hint">Cargando métricas…</span>') + '</div>' +
             '</div>' +
 
             '<div class="panel">' +

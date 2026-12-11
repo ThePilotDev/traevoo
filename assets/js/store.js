@@ -229,9 +229,15 @@
       const couponOff = this.state.coupon ? subtotal * this.state.coupon.off : 0;
       const pay = this.state.pay || 'pagomovil';
       const usdPay = pay === 'zelle' || pay === 'binance';
-      const base = Math.max(0, subtotal - couponOff);
+      const smartPct = Math.min(Number(ML.smartPct) || 0, (ML.SMART ? ML.SMART.cfg.maxOff : 10));
+      const elegibles = ML.smartEligible && ML.smartEligible.length ? ML.smartEligible : null;
+      const baseSmart = elegibles
+        ? lines.filter(function (l) { return elegibles.indexOf(l.p.id) > -1; }).reduce(function (a2, l) { return a2 + (l.price || l.p.price) * l.qty; }, 0)
+        : subtotal;
+      const smartOff = Math.min(subtotal - couponOff, Math.round(baseSmart * smartPct) / 100);
+      const base = Math.max(0, subtotal - couponOff - smartOff);
       const payOff = usdPay ? base * (ML.FX.discount / 100) : 0;
-      const off = couponOff + payOff;
+      const off = couponOff + smartOff + payOff;
       const key = this.state.delivery || 'express';
       const def = ML.CONFIG.delivery[key] || ML.CONFIG.delivery.express;
       let shipping = def.price;
@@ -240,7 +246,7 @@
       const total = Math.max(0, base - payOff + shipping);
       const rate = ML.FX.applied;
       return {
-        lines, subtotal, off, couponOff, payOff, pay, usdPay, discount: ML.FX.discount,
+        lines, subtotal, off, couponOff, payOff, smartOff, smartPct, pay, usdPay, discount: ML.FX.discount,
         shipping, deliveryKey: key, free,
         total, rate, totalBs: total * rate, count: lines.reduce((a, l) => a + l.qty, 0),
         coupon: this.state.coupon
@@ -290,8 +296,8 @@
       const order = {
         ref: this.ref(),
         at: new Date().toISOString(),
-        items: t.lines.map((l) => ({ id: l.p.id, title: l.p.title, brand: l.p.brand, img: (l.variant && l.variant.image) || l.p.img, price: l.price || l.p.price, qty: l.qty, availability: l.p.availability, variant: l.variant ? l.variant.label : null, variantId: l.variantId || null })),
-        subtotal: t.subtotal, off: t.off, shipping: t.shipping, deliveryKey: t.deliveryKey,
+        items: t.lines.map((l) => ({ id: l.p.id, title: l.p.title, brand: l.p.brand, img: (l.variant && l.variant.image) || l.p.img, price: l.price || l.p.price, qty: l.qty, availability: l.p.availability, variant: l.variant ? l.variant.label : null, variantId: l.variantId || null, smartDiscount: Math.round((l.price || l.p.price) * l.qty * (t.smartPct || 0)) / 100 })),
+        subtotal: t.subtotal, off: t.off, shipping: t.shipping, deliveryKey: t.deliveryKey, smartcart: t.smartOff || 0,
         total: t.total, rate: rate, totalBs: t.total * rate,
         coupon: this.state.coupon ? this.state.coupon.code : null,
         customer, pay, status: 'recibido',

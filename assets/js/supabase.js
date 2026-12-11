@@ -447,6 +447,24 @@
       } catch (e) { return { ok: false, error: e.message }; }
     },
 
+    async saveSetting(key, value) {
+      try {
+        await this.rest('app_settings?on_conflict=key', {
+          method: 'POST',
+          body: { key: key, value: value, updated_at: new Date().toISOString() },
+          headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }
+        });
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async smartQuote(items, pct) {
+      try {
+        const res = await this.rest('rpc/smartcart_quote', { method: 'POST', body: { p_items: items, p_pct: pct } });
+        return res && typeof res === 'object' ? res : { pct: 0, usd: 0, capped: false };
+      } catch (e) { return { pct: 0, usd: 0, capped: false }; }
+    },
+
     async loadCart() {
       if (!this.session) return null;
       try {
