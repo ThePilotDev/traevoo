@@ -476,11 +476,7 @@
     async saveCart(items) {
       if (!this.session || !this.session.user) return { ok: false };
       try {
-        await this.rest('carts?on_conflict=user_id', {
-          method: 'POST',
-          body: { user_id: this.session.user.id, items: items || [], updated_at: new Date().toISOString() },
-          headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }
-        });
+        await this.rest('rpc/save_cart', { method: 'POST', body: { p_items: items || [] } });
         return { ok: true };
       } catch (e) { return { ok: false, error: e.message }; }
     },
