@@ -973,6 +973,13 @@
       const savedLinks = prod.links || [];
       ['sup1', 'sup2', 'sup3'].forEach(function (n, i) { set(n, savedLinks[i] && savedLinks[i].url ? savedLinks[i].url : ''); });
       supAnalysis();
+      if (ML.SB && ML.SB.enabled && ML.SB.session) {
+        ML.SB.productPrivate(prod.id).then(function (priv) {
+          if (!priv || !priv.links) return;
+          ['sup1', 'sup2', 'sup3'].forEach(function (n, i) { set(n, priv.links[i] && priv.links[i].url ? priv.links[i].url : ''); });
+          supAnalysis();
+        });
+      }
       const title = document.getElementById('admTitle');
       if (title) title.innerHTML = ML.icon('pencil') + ' Editar producto';
       form.scrollIntoView({ behavior: 'smooth', block: 'center' });

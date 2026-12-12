@@ -321,7 +321,7 @@
 
     /* ---------- catálogo ---------- */
     async products() {
-      const rows = await this.rest('products?select=*&active=eq.true&order=sort_order.asc');
+      const rows = await this.rest('products_public?select=*&order=sort_order.asc');
       return (rows || []).map(function (r) {
         return {
           id: r.id, slug: r.slug, brand: r.brand, title: r.title, sub: r.subtitle || '',
@@ -464,6 +464,11 @@
     async adminOrders() {
       try { return await this.rest('orders?select=ref,created_at,customer,total_eur,total_bs,payment_status,payment_ref,status,items,fulfillment,invoice&order=created_at.desc&limit=60'); }
       catch (e) { return []; }
+    },
+
+    async productPrivate(id) {
+      try { return await this.rest('rpc/product_private', { method: 'POST', body: { p_id: id } }); }
+      catch (e) { return null; }
     },
 
     async adminProfiles() {

@@ -70,6 +70,12 @@ async function runZoom() {
   console.log('directorio actualizado a solo Zoom');
 }
 
+async function runHardening() {
+  const sql = await readFile(join(__dirname, 'hardening.sql'), 'utf8');
+  await client.query(sql);
+  console.log('endurecimiento aplicado');
+}
+
 async function runAdmin() {
   const sql = await readFile(join(__dirname, 'admin.sql'), 'utf8');
   await client.query(sql);
@@ -281,6 +287,7 @@ async function main() {
     else if (cmd === 'mail') await runMail();
     else if (cmd === 'tickets') await runTickets();
     else if (cmd === 'admin') await runAdmin();
+    else if (cmd === 'hardening') await runHardening();
     else if (cmd === 'zoom') await runZoom();
     else if (cmd === 'seed') await runSeed();
     else if (cmd === 'reset') {
