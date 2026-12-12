@@ -1380,6 +1380,21 @@
             '</div>' +
 
             '<div class="panel panel--wide">' +
+              '<h2 class="panel__title">' + ico('search') + ' Solicitudes</h2>' +
+              '<div id="admRequests"><span class="hint">Cargando…</span></div>' +
+            '</div>' +
+
+            '<div class="panel panel--wide">' +
+              '<h2 class="panel__title">' + ico('user') + ' Usuarios y roles</h2>' +
+              '<div id="admUsers"><span class="hint">Cargando…</span></div>' +
+            '</div>' +
+
+            '<div class="panel panel--wide">' +
+              '<h2 class="panel__title">' + ico('lock') + ' Auditoría</h2>' +
+              '<div id="admAudit"><span class="hint">Cargando…</span></div>' +
+            '</div>' +
+
+            '<div class="panel panel--wide">' +
               '<h2 class="panel__title">' + ico('whatsapp') + ' Soporte</h2>' +
               '<div id="admTickets"><span class="hint">Cargando tickets…</span></div>' +
             '</div>' +

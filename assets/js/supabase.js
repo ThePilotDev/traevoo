@@ -466,6 +466,41 @@
       catch (e) { return []; }
     },
 
+    async adminProfiles() {
+      try {
+        const p = await this.rest('profiles?select=id,name,phone,cedula,updated_at&order=updated_at.desc&limit=100');
+        const r = await this.rest('user_roles?select=user_id,role');
+        const roles = {};
+        (r || []).forEach(function (x) { roles[x.user_id] = x.role; });
+        return (p || []).map(function (x) { return Object.assign({}, x, { role: roles[x.id] || 'customer' }); });
+      } catch (e) { return []; }
+    },
+
+    async setRole(user, role) {
+      try { return await this.rest('rpc/set_role', { method: 'POST', body: { p_user: user, p_role: role } }); }
+      catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async refundOrder(order, amount, note) {
+      try { return await this.rest('rpc/refund_order', { method: 'POST', body: { p_order: order, p_amount: amount, p_note: note || null } }); }
+      catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async adminRequests() {
+      try { return await this.rest('requests?select=*&order=created_at.desc&limit=60'); }
+      catch (e) { return []; }
+    },
+
+    async updateRequest(id, patch) {
+      try { await this.rest('requests?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: patch, headers: { Prefer: 'return=minimal' } }); return { ok: true }; }
+      catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async audit(limit) {
+      try { return await this.rest('admin_audit?select=at,actor,action,target,meta&order=at.desc&limit=' + (limit || 50)); }
+      catch (e) { return []; }
+    },
+
     async createTicket(t) {
       try {
         const ref = 'TKT-' + Math.random().toString(36).slice(2, 7).toUpperCase();

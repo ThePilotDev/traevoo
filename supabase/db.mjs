@@ -70,6 +70,12 @@ async function runZoom() {
   console.log('directorio actualizado a solo Zoom');
 }
 
+async function runAdmin() {
+  const sql = await readFile(join(__dirname, 'admin.sql'), 'utf8');
+  await client.query(sql);
+  console.log('admin: roles, reembolsos y auditoria aplicados');
+}
+
 async function runTickets() {
   const sql = await readFile(join(__dirname, 'tickets.sql'), 'utf8');
   await client.query(sql);
@@ -274,6 +280,7 @@ async function main() {
     else if (cmd === 'substitutions') await runSubs2();
     else if (cmd === 'mail') await runMail();
     else if (cmd === 'tickets') await runTickets();
+    else if (cmd === 'admin') await runAdmin();
     else if (cmd === 'zoom') await runZoom();
     else if (cmd === 'seed') await runSeed();
     else if (cmd === 'reset') {

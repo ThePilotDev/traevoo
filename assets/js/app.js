@@ -528,6 +528,26 @@
       });
       return;
     }
+    if (a === 'request-done') {
+      e.preventDefault();
+      ML.SB.updateRequest(el.getAttribute('data-id'), { status: 'atendida' }).then(function () {
+        ML.toast('Solicitud atendida', 'ok');
+        loadAdminRequests();
+      });
+      return;
+    }
+    if (a === 'refund') {
+      e.preventDefault();
+      const ref2 = el.getAttribute('data-ref');
+      if (!window.confirm('¿Reembolsar el total de ' + ref2 + '? Queda registrado en auditoría.')) return;
+      ML.SB.refundOrder(ref2, null, 'reembolso desde el panel').then(function (res) {
+        if (!res || !res.ok) { ML.toast((res && res.error) || 'No se pudo reembolsar', 'err'); return; }
+        ML.toast('Reembolso registrado', 'ok');
+        loadAdminOrders();
+        loadAdminAudit();
+      });
+      return;
+    }
     if (a === 'export-orders') {
       e.preventDefault();
       exportOrders();
@@ -1714,6 +1734,46 @@
     ML._costBreak = out;
   }
 
+  async function loadAdminRequests() {
+    const box = document.getElementById('admRequests');
+    if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
+    const rows = await ML.SB.adminRequests();
+    if (!rows || !rows.length) { box.innerHTML = '<span class="hint">Sin solicitudes.</span>'; return; }
+    box.innerHTML = rows.map(function (r) {
+      return '<div class="ticket-row"><div class="ticket-row__main"><strong>' + ML.esc(r.name || r.email || 'Solicitud') + '</strong>' +
+        '<span>' + new Date(r.created_at).toLocaleDateString('es-VE') + ' · ' + ML.esc(r.email || '') + '</span>' +
+        '<p>' + ML.esc(r.message || r.query || '') + '</p></div>' +
+        '<div class="ticket-row__act"><span class="tag">' + ML.esc(r.status || 'nueva') + '</span>' +
+        (r.status === 'atendida' ? '' : '<button class="btn btn--line btn--xs" data-action="request-done" data-id="' + ML.esc(r.id) + '">Atendida</button>') +
+        '</div></div>';
+    }).join('');
+  }
+
+  async function loadAdminUsers() {
+    const box = document.getElementById('admUsers');
+    if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
+    const rows = await ML.SB.adminProfiles();
+    if (!rows || !rows.length) { box.innerHTML = '<span class="hint">Sin usuarios.</span>'; return; }
+    box.innerHTML = rows.map(function (u) {
+      return '<div class="ticket-row"><div class="ticket-row__main"><strong>' + ML.esc(u.name || 'Sin nombre') + '</strong>' +
+        '<span>' + ML.esc(u.cedula || '') + ' · ' + ML.esc(u.phone || '') + ' · ' + new Date(u.updated_at).toLocaleDateString('es-VE') + '</span></div>' +
+        '<div class="ticket-row__act"><select data-action="role-change" data-user="' + ML.esc(u.id) + '">' +
+          ['customer', 'support', 'admin'].map(function (r) { return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') +
+        '</select></div></div>';
+    }).join('');
+  }
+
+  async function loadAdminAudit() {
+    const box = document.getElementById('admAudit');
+    if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
+    const rows = await ML.SB.audit(40);
+    if (!rows || !rows.length) { box.innerHTML = '<span class="hint">Sin eventos.</span>'; return; }
+    box.innerHTML = '<div class="ticket-list">' + rows.map(function (x) {
+      return '<div class="ticket-row"><div class="ticket-row__main"><strong>' + ML.esc(x.action) + '</strong>' +
+        '<span>' + new Date(x.at).toLocaleString('es-VE') + (x.target ? ' · ' + ML.esc(x.target) : '') + '</span></div></div>';
+    }).join('') + '</div>';
+  }
+
   async function loadAdminStats() {
     const box = document.getElementById('admStats');
     if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
@@ -1837,7 +1897,9 @@
     ML.openModal('<div class="ful-modal"><button class="modal__x" data-action="close-modal" aria-label="Cerrar">' + ML.icon('x') + '</button>' +
       '<h2 class="auth-modal__title">Pedido <span class="mono">' + ML.esc(o.ref) + '</span></h2>' +
       '<p class="auth-copy">' + ML.esc((o.customer && (o.customer.name || o.customer.email)) || '') + ' · ' + ML.fmtUSD(Number(o.total_eur) || 0) + ' · pago ' + ML.esc(o.payment_status || '') + '</p>' +
-      rowsHtml + '</div>', { label: 'Pedido', cls: 'modal--auth modal--wide' });
+      rowsHtml +
+      (o.payment_status === 'confirmado' ? '<div class="ful-line__foot" style="margin-top:14px"><button class="btn btn--line btn--xs" data-action="refund" data-ref="' + ML.esc(o.ref) + '">Reembolsar total</button></div>' : '') +
+      '</div>', { label: 'Pedido', cls: 'modal--auth modal--wide' });
   }
 
   async function loadAdminOrders() {
@@ -2309,7 +2371,7 @@
       return;
     }
 
-    if (p === '/admin') setTimeout(function () { render(); loadSmartStats(); loadAdminOrders(); loadAdminTickets(); loadAdminStats(); }, 50);
+    if (p === '/admin') setTimeout(function () { render(); loadSmartStats(); loadAdminOrders(); loadAdminTickets(); loadAdminStats(); loadAdminRequests(); loadAdminUsers(); loadAdminAudit(); }, 50);
     if ((p === '/carrito' || p === '/checkout') && ML.SB && ML.SB.enabled) {
       ML.SB.products().then(function (list) {
         if (list) S.setCatalog(list);
