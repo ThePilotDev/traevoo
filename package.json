@@ -15,6 +15,7 @@
     "test": "node tools/test.mjs",
     "images": "python tools/images.py",
     "sync": "node supabase/sync.mjs",
-    "sync:dry": "node supabase/sync.mjs --dry"
+    "sync:dry": "node supabase/sync.mjs --dry",
+    "mail:retry": "node supabase/mail-retry.mjs"
   }
 }

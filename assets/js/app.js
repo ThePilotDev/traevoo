@@ -568,6 +568,15 @@
       ML.SB.updateLine(el.getAttribute('data-ref'), el.getAttribute('data-item'), patch).then(function (res) {
         if (!res || !res.ok) { ML.toast((res && res.error) || 'No se pudo guardar', 'err'); return; }
         ML.toast('Línea actualizada', 'ok');
+        const MAP = { comprado: 'purchase_confirmed', 'en-transito': 'in_transit', recibido: 'in_venezuela', inspeccionado: 'distribution', entregado: 'delivered', incidencia: 'incident', cancelado: 'cancelled' };
+        const tpl = MAP[patch.status];
+        if (tpl) {
+          ML.SB.orderByRef(el.getAttribute('data-ref')).then(function (o) {
+            if (o && o.customer && o.customer.email) {
+              sendMail(tpl, o.customer.email, { ref: o.ref, items: o.items, total: o.total_eur, totalBs: o.total_bs, note: patch.incident || null });
+            }
+          });
+        }
         openOrderModal(el.getAttribute('data-ref'));
         loadAdminOrders();
       });
@@ -581,6 +590,13 @@
       ML.SB.reviewPayment(ref, action, null, force).then(function (res) {
         if (res && res.ok) {
           ML.toast(action === 'confirmar' ? 'Pago confirmado' : 'Pago rechazado', 'ok');
+          if (action === 'confirmar') {
+            ML.SB.orderByRef(ref).then(function (o) {
+              if (o && o.customer && o.customer.email) {
+                sendMail('payment_confirmed', o.customer.email, { ref: o.ref, items: o.items, total: o.total_eur, totalBs: o.total_bs });
+              }
+            });
+          }
           loadAdminOrders();
           return;
         }
@@ -1409,6 +1425,12 @@
       const order = S.createOrder(customer, String(fd.get('pay') || 'pagomovil'));
       ML._lastFirma = firma;
       ML._lastOrderAt = Date.now();
+      sendMail('order_received', order.customer && order.customer.email, {
+        ref: order.ref,
+        items: order.items,
+        total: order.total,
+        totalBs: order.totalBs
+      });
       ML._submitting = false;
       if (ML.SB && ML.SB.enabled) {
         try { await ML.SB.createOrder(order); } catch (err) { console.warn('pedido local, fallo remoto:', err.message); }
@@ -1763,6 +1785,18 @@
       box.innerHTML = ML.smartStatsHtml;
     } catch (e) { box.innerHTML = '<span class="hint">Sin datos.</span>'; }
   }
+
+  function sendMail(template, to, data) {
+    if (!to || String(to).indexOf('@') < 1) return;
+    try {
+      fetch('/api/mail/send', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ template: template, to: to, data: data || {} })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  ML.sendMail = sendMail;
 
   async function refreshSmart() {
     if (!ML.SMART) return;
