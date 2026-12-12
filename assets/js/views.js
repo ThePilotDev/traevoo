@@ -1162,6 +1162,32 @@
       '<div class="container page-pad">' +
         '<div class="page-head"><p class="eyebrow">Estamos del otro lado</p><h1 class="page-title">Ayuda</h1><p class="page-sub">Cómo compramos, cómo entregamos y qué pasa si algo sale mal.</p></div>' +
 
+        '<section class="help-block" id="soporte">' +
+          '<h2 class="sub-title">Escríbenos</h2>' +
+          '<p class="help-note">Cuéntanos qué pasó y te respondemos por correo. Si es por un pedido, pon el número y lo revisamos con el detalle a mano.</p>' +
+          ((S.state.user || (ML.SB && ML.SB.session && ML.SB.session.user))
+            ? '<form class="ticket-form" data-form="ticket">' +
+                '<div class="ticket-grid">' +
+                  '<label class="field"><span>Asunto</span><input name="subject" required placeholder="Ej: mi pedido llegó con un detalle"></label>' +
+                  '<label class="field"><span>Pedido (opcional)</span><input name="order" placeholder="TRV-XXXXX"></label>' +
+                '</div>' +
+                '<label class="field field--full"><span>Mensaje</span><textarea name="message" rows="4" required placeholder="Cuéntanos con detalle"></textarea></label>' +
+                '<button class="btn btn--primary" type="submit">Enviar a soporte</button>' +
+              '</form>' +
+              '<div id="myTickets"></div>'
+            : '<div class="ticket-login"><p>Para abrir un ticket entra a tu cuenta. También puedes escribirnos a <a class="link-underline" href="mailto:hola@traevoo.com">hola@traevoo.com</a>.</p><a class="btn btn--line" href="#/cuenta">Entrar</a></div>') +
+        '</section>' +
+
+        '<section class="help-block" id="protocolos">' +
+          '<h2 class="sub-title">Si algo sale mal</h2>' +
+          '<div class="faq-wrap"><div class="faq-list">' +
+            '<details open><summary>Se agotó después de que pagué<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 5v14M5 12h14"/></svg></summary><div class="accordion__body"><p>Si al confirmar la compra con el proveedor la pieza ya no está, te avisamos el mismo día con dos opciones: un reemplazo equivalente (si lo autorizas) o la devolución del <strong>100%</strong> por el mismo medio de pago. Nada de créditos ni vales: devolución completa.</p></div></details>' +
+            '<details><summary>Llegó con un defecto<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 5v14M5 12h14"/></svg></summary><div class="accordion__body"><p>Revisamos cada pieza antes de enviarla, pero si algo falla: escríbenos dentro de las <strong>48 horas</strong> siguientes a la entrega con fotos o video del problema. Lo evaluamos y resolvemos con reemplazo o devolución del 100%. La garantía Traevoo cubre <strong>30 días</strong> por defectos de funcionamiento.</p></div></details>' +
+            '<details><summary>Cómo se hace una reclamación<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 5v14M5 12h14"/></svg></summary><div class="accordion__body"><p>1) Abre un ticket aquí o escríbenos por correo con tu número de pedido. 2) Adjunta fotos o video. 3) Te respondemos con la evaluación y la solución en un plazo de <strong>2 días hábiles</strong>. 4) Si la solución es devolución, se procesa completa por el mismo medio.</p></div></details>' +
+            '<details><summary>Inspección antes de enviar<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 5v14M5 12h14"/></svg></summary><div class="accordion__body"><p>Cada pedido pasa por revisión al llegar al país: se verifican modelo, estado, accesorios y funcionamiento básico. Si algo no coincide con lo publicado, no se envía: te avisamos y se resuelve antes de que salga a distribución.</p></div></details>' +
+          '</div></div>' +
+        '</section>' +
+
         '<section class="help-block" id="entregas">' +
           '<h2 class="sub-title">Entregas</h2>' +
           '<div class="deliv-grid">' +
@@ -1183,7 +1209,6 @@
           '<h2 class="sub-title">Formas de pago</h2>' +
           '<div class="pay-grid">' +
             '<div class="pay-card"><h3>Pago Móvil o transferencia</h3><p>En bolívares, a la tasa BCV publicada el día del pedido. Te damos los datos al confirmar y verificamos el comprobante.</p></div>' +
-            '<div class="pay-card"><h3>Binance · USDT</h3><p>Para quienes ya tienen saldo en cripto. Conversión directa con el euro.</p></div>' +
             '<div class="pay-card"><h3>Binance · USDT</h3><p>Te damos el ID y el correo de la cuenta. Si pagas en divisas aplica el descuento del día.</p></div>' +
           '</div>' +
           '<p class="help-note">El total se calcula con la tasa del día y queda bloqueado 20 minutos mientras completas el pago. Si la tasa cambia después, tu precio no cambia.</p>' +
@@ -1212,9 +1237,23 @@
     const html =
       '<div class="container page-pad legal">' +
         '<div class="page-head"><p class="eyebrow">La letra que sí importa</p><h1 class="page-title">Legal</h1><p class="page-sub">Versión demo, escrita en claro. Antes de operar, un abogado venezolano debe revisar estos textos.</p></div>' +
-        '<section id="terminos"><h2>1. Términos y condiciones</h2><p>Traevoo es una tienda independiente. Vendemos productos al consumidor final y actuamos como vendedor frente a ti: no somos un servicio de reenvío ni de intermediación de compras.</p><p>Los precios se publican en euros y se cobran en bolívares a la tasa indicada al momento del pedido. La tasa queda bloqueada por 20 minutos; si el pago no se completa en ese lapso, el monto se recalcula.</p><p>Parte del catálogo se adquiere a proveedores internacionales una vez confirmado el pedido. Eso significa que la disponibilidad se confirma antes de procesar el pago y que los plazos de entrega dependen del servicio elegido.</p></section>' +
+        '<section id="terminos"><h2>1. Términos y condiciones</h2><p>Traevoo es una tienda independiente. Vendemos productos al consumidor final y actuamos como vendedor frente a ti: no somos un servicio de reenvío ni de intermediación de compras.</p><p>Los precios se publican en dólares (US$) y se cobran en bolívares a la tasa indicada al momento del pedido. La tasa queda bloqueada por 15 minutos; si el pago no se completa en ese lapso, el monto se recalcula.</p><p>Parte del catálogo se adquiere a proveedores internacionales una vez confirmado el pedido. Eso significa que la disponibilidad se confirma antes de procesar el pago y que los plazos de entrega dependen del servicio elegido.</p></section>' +
         '<section id="productos"><h2>2. Condición y disponibilidad</h2><p>Cada ficha indica la condición real del producto: nuevo, nuevo con caja abierta, como nuevo, reacondicionado o usado en buen estado. Las fotografías son representativas; si necesitas imágenes de la pieza exacta, solicítalas antes de comprar.</p><p>Los estados de disponibilidad son: entrega inmediata (solo con inventario local), disponibilidad limitada, disponible bajo pedido y temporalmente agotado. No inventamos unidades ni urgencias.</p></section>' +
-        '<section id="privacidad"><h2>3. Privacidad</h2><p>Guardamos nombre, correo, teléfono y dirección para procesar y entregar tu pedido, y nada más. No vendemos datos a terceros. Los datos de pago no se almacenan: se coordinan por WhatsApp y se verifican manualmente.</p><p>Puedes pedir la eliminación de tu cuenta escribiendo a ' + C.email + '. En esta demo, los datos viven únicamente en tu navegador.</p></section>' +
+        '<section id="garantia"><h2>3. Garantía, devoluciones y cancelaciones</h2>' +
+          '<p><strong>Garantía:</strong> 30 días por defectos de funcionamiento desde la entrega. Cubre fallas de fábrica, no daños por uso, golpes o humedad.</p>' +
+          '<p><strong>Devolución por defecto:</strong> tienes 48 horas desde la entrega para reportarlo con fotos o video. Evaluamos y resolvemos con reemplazo o devolución del 100% por el mismo medio de pago.</p>' +
+          '<p><strong>Devolución por arrepentimiento:</strong> si el producto está sellado y sin uso, puedes devolverlo dentro de los 7 días siguientes. El reembolso es del 100% del producto; el costo de entrega no se devuelve salvo error nuestro.</p>' +
+          '<p><strong>Cancelación:</strong> puedes cancelar sin costo mientras el pedido no haya sido comprado al proveedor. Si ya se compró, se aplica la política de devolución.</p>' +
+          '<p><strong>Agotado después del pago:</strong> si la pieza no está disponible al confirmar la compra, se devuelve el 100% o se ofrece un reemplazo equivalente que debes autorizar.</p>' +
+        '</section>' +
+
+        '<section id="identidad"><h2>4. Identidad y contacto</h2>' +
+          '<p>Traevoo es una tienda independiente operada en Venezuela por <strong>Jose Gregorio Duarte Navarro</strong>, cédula <strong>32155806</strong>.</p>' +
+          '<p>Contacto: <a class="link-underline" href="mailto:hola@traevoo.com">hola@traevoo.com</a>. Reclamos y soporte: desde <a class="link-underline" href="#/ayuda">el centro de ayuda</a>, con número de ticket.</p>' +
+          '<p>RIF y domicilio fiscal se publicarán al completar el registro mercantil.</p>' +
+        '</section>' +
+
+        '<section id="privacidad"><h2>5. Privacidad</h2><p>Guardamos nombre, correo, teléfono y dirección para procesar y entregar tu pedido, y nada más. No vendemos datos a terceros. Los datos de pago no se almacenan: se coordinan por WhatsApp y se verifican manualmente.</p><p>Puedes pedir la eliminación de tu cuenta escribiendo a ' + C.email + '. En esta demo, los datos viven únicamente en tu navegador.</p></section>' +
         '<section id="devoluciones"><h2>4. Devoluciones y garantía</h2><p>Tienes 48 horas desde la entrega para reportar que el producto no coincide con lo publicado o llegó dañado, con fotos. Lo resolvemos con reembolso o reemplazo según disponibilidad.</p><p>Todos los productos tienen garantía Traevoo de 30 días por defectos de funcionamiento, además de la garantía del fabricante cuando aplique. Las piezas reacondicionadas indican su propio plazo en la ficha.</p><p>No aplican devoluciones por cambio de opinión en piezas únicas ya adquiridas al proveedor, salvo que la ley aplicable o la política del fabricante lo exijan.</p></section>' +
         '<section><h2>5. Contacto</h2><p>' + C.email + ' · ' + C.city + '.</p></section>' +
         '<p class="muted legal__foot">Última actualización: diciembre de 2026 · Documento de demostración.</p>' +
@@ -1331,6 +1370,11 @@
                 '</div>' +
                 '<button class="btn btn--primary btn--block" type="submit" style="margin-top:12px">Guardar márgenes</button>' +
               '</form>' +
+            '</div>' +
+
+            '<div class="panel panel--wide">' +
+              '<h2 class="panel__title">' + ico('whatsapp') + ' Soporte</h2>' +
+              '<div id="admTickets"><span class="hint">Cargando tickets…</span></div>' +
             '</div>' +
 
             '<div class="panel panel--wide">' +

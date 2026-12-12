@@ -528,6 +528,15 @@
       });
       return;
     }
+    if (a === 'ticket-status') {
+      e.preventDefault();
+      ML.SB.updateTicket(el.getAttribute('data-ref'), { status: el.getAttribute('data-status') }).then(function (res) {
+        if (!res || !res.ok) { ML.toast('No se pudo actualizar', 'err'); return; }
+        ML.toast('Ticket actualizado', 'ok');
+        loadAdminTickets();
+      });
+      return;
+    }
     if (a === 'order-open') {
       e.preventDefault();
       openOrderModal(el.getAttribute('data-ref'));
@@ -1076,6 +1085,20 @@
       const sortNow = parse().q.sort;
       if (sortNow && sortNow !== 'destacado') params.push('sort=' + sortNow);
       location.hash = base + (params.length ? '?' + params.join('&') : '');
+      return;
+    }
+    if (kind === 'ticket') {
+      e.preventDefault();
+      const email = (S.state.user && S.state.user.email) || '';
+      const subject = String(fd.get('subject') || '').trim();
+      const message = String(fd.get('message') || '').trim();
+      if (!subject || !message) { ML.toast('Completa asunto y mensaje', 'err'); return; }
+      ML.SB.createTicket({ email: email, subject: subject, message: message, order: String(fd.get('order') || '').trim() || null }).then(function (res) {
+        if (!res || !res.ok) { ML.toast((res && res.error) || 'No se pudo enviar', 'err'); return; }
+        form.reset();
+        ML.toast('Ticket ' + res.ref + ' creado. Te respondemos por correo.', 'ok');
+        loadMyTickets();
+      });
       return;
     }
     if (kind === 'payment') {
@@ -1686,6 +1709,34 @@
     ML._costBreak = out;
   }
 
+  async function loadAdminTickets() {
+    const box = document.getElementById('admTickets');
+    if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
+    const rows = await ML.SB.adminTickets();
+    if (!rows || !rows.length) { box.innerHTML = '<span class="hint">Sin tickets abiertos.</span>'; return; }
+    box.innerHTML = rows.map(function (tk) {
+      return '<div class="ticket-row"><div class="ticket-row__main"><strong>' + ML.esc(tk.subject) + '</strong>' +
+        '<span>' + ML.esc(tk.email) + (tk.order_ref ? ' · ' + ML.esc(tk.order_ref) : '') + ' · ' + new Date(tk.created_at).toLocaleDateString('es-VE') + '</span>' +
+        '<p>' + ML.esc(tk.message) + '</p></div>' +
+        '<div class="ticket-row__act"><span class="tag">' + ML.esc(tk.status) + '</span>' +
+          '<button class="btn btn--line btn--xs" data-action="ticket-status" data-ref="' + ML.esc(tk.ref) + '" data-status="en-proceso">En proceso</button>' +
+          '<button class="btn btn--primary btn--xs" data-action="ticket-status" data-ref="' + ML.esc(tk.ref) + '" data-status="resuelto">Resuelto</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  async function loadMyTickets() {
+    const box = document.getElementById('myTickets');
+    if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
+    const rows = await ML.SB.myTickets();
+    if (!rows || !rows.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<h3 class="sub-title" style="margin-top:18px">Mis tickets</h3><div class="ticket-list">' + rows.map(function (tk) {
+      return '<div class="ticket-row"><div class="ticket-row__main"><strong>' + ML.esc(tk.subject) + '</strong>' +
+        '<span class="mono">' + ML.esc(tk.ref) + ' · ' + new Date(tk.created_at).toLocaleDateString('es-VE') + '</span></div>' +
+        '<span class="tag">' + ML.esc(tk.status) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
   async function openInvoice(ref) {
     const o = await ML.SB.orderByRef(ref);
     if (!o) { ML.toast('No se encontró el pedido', 'err'); return; }
@@ -2210,7 +2261,7 @@
       return;
     }
 
-    if (p === '/admin') setTimeout(function () { render(); loadSmartStats(); loadAdminOrders(); }, 50);
+    if (p === '/admin') setTimeout(function () { render(); loadSmartStats(); loadAdminOrders(); loadAdminTickets(); }, 50);
     if ((p === '/carrito' || p === '/checkout') && ML.SB && ML.SB.enabled) {
       ML.SB.products().then(function (list) {
         if (list) S.setCatalog(list);

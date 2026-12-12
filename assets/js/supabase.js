@@ -466,6 +466,40 @@
       catch (e) { return []; }
     },
 
+    async createTicket(t) {
+      try {
+        const ref = 'TKT-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+        await this.rest('tickets', {
+          method: 'POST',
+          body: {
+            ref: ref,
+            user_id: (this.session && this.session.user) ? this.session.user.id : null,
+            email: t.email,
+            order_ref: t.order || null,
+            subject: t.subject,
+            message: t.message
+          },
+          headers: { Prefer: 'return=minimal' }
+        });
+        return { ok: true, ref: ref };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    async myTickets() {
+      try { return await this.rest('tickets?select=ref,subject,status,order_ref,created_at&order=created_at.desc&limit=20'); }
+      catch (e) { return []; }
+    },
+
+    async adminTickets() {
+      try { return await this.rest('tickets?select=ref,email,subject,message,status,order_ref,created_at&order=created_at.desc&limit=60'); }
+      catch (e) { return []; }
+    },
+
+    async updateTicket(ref, patch) {
+      try { await this.rest('tickets?ref=eq.' + encodeURIComponent(ref), { method: 'PATCH', body: Object.assign({ updated_at: new Date().toISOString() }, patch), headers: { Prefer: 'return=minimal' } }); return { ok: true }; }
+      catch (e) { return { ok: false, error: e.message }; }
+    },
+
     async setInvoice(order, invoice) {
       try { return await this.rest('rpc/set_invoice', { method: 'POST', body: { p_order: order, p_invoice: invoice } }); }
       catch (e) { return { ok: false, error: e.message }; }
