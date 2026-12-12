@@ -68,3 +68,11 @@ node supabase/mail-retry.mjs
 - Los correos de pedido son transaccionales: no llevan baja.
 - Las novedades llevan enlace de baja con token: `GET /api/mail/unsubscribe?token=…` marca `unsubscribed_at` en `newsletter`.
 - Un correo de marketing **nunca** se envía a quien tenga `unsubscribed_at`.
+
+## Pendiente (acordado)
+
+- [ ] **API key de Resend**: el usuario la entregará. Mientras falte, los envíos quedan registrados como `sin-proveedor` y no salen.
+- [ ] **DNS del dominio**: SPF, DKIM, DMARC y CNAME de retorno (se configuran en el registrador, no en el repo).
+- [ ] **Envío de campañas de marketing**: se hará desde Resend con audiencias, no desde la app. Aquí solo viven la tabla, el token de baja y la separación transaccional/marketing.
+- [ ] **`welcome` y `reset` conectadas**: la plantilla `welcome` existe pero no se dispara al registrarse. Se decide cuando se defina si el alta la gestiona Supabase o la app.
+- [ ] **SMTP propio en Supabase** para verificación y recuperación con la marca (usa credenciales de Resend).
