@@ -60,6 +60,29 @@
     const view = resolve(cleanPath, q);
     app.innerHTML = view.html;
     document.title = view.title || 'Traevoo';
+    if (ML.SEO) {
+      const seg = path.split('/').filter(Boolean);
+      const seo = { type: 'website' };
+      if (path.indexOf('/p/') === 0) {
+        const prod = S.bySlug(path.slice(3));
+        if (prod) {
+          seo.type = 'product';
+          seo.product = prod;
+          seo.image = prod.img;
+          seo.title = prod.brand + ' ' + prod.title + ' — Traevoo';
+          seo.description = (prod.sub || '') + ' Compra en Traevoo con precio final en bolívares y entrega a toda Venezuela.';
+        }
+      } else if (path.indexOf('/tienda') === 0 || path.indexOf('/ofertas') === 0 || path.indexOf('/novedades') === 0) {
+        seo.title = (path.indexOf('/ofertas') === 0 ? 'Ofertas' : path.indexOf('/novedades') === 0 ? 'Novedades' : 'Tienda') + ' — Traevoo';
+        seo.description = 'Catálogo curado con precio final en bolívares, entrega Express o Smart y garantía Traevoo.';
+      } else if (path.indexOf('/marca/') === 0) {
+        seo.title = decodeURIComponent(path.slice(7)) + ' — Traevoo';
+        seo.description = 'Productos de ' + decodeURIComponent(path.slice(7)) + ' con precio final en bolívares y entrega a toda Venezuela.';
+      } else if (['/admin', '/cuenta', '/carrito', '/checkout', '/pedidos'].some(function (x) { return path.indexOf(x) === 0; })) {
+        seo.noindex = true;
+      }
+      ML.SEO.apply(path + (location.hash.indexOf('?') > -1 ? location.hash.slice(location.hash.indexOf('?')) : ''), seo);
+    }
     if (view.mount) {
       const c = view.mount();
       current = { cleanup: typeof c === 'function' ? c : view.cleanup };

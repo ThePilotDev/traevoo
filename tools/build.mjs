@@ -62,6 +62,32 @@ async function main() {
   }
   await writeFile(join(dist, '_headers'), headers, 'utf8');
 
+  // sitemap y robots
+  const site = envName === 'staging' ? 'https://traevoo-staging.pages.dev' : 'https://traevoo.pages.dev';
+  const dataSrc = await readFile(join(root, 'assets', 'js', 'data.js'), 'utf8');
+  const slugs = Array.from(dataSrc.matchAll(/slug: '([^']+)'/g)).map(function (m) { return m[1]; });
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = [
+    { loc: site + '/', pri: '1.0' },
+    { loc: site + '/#/tienda', pri: '0.9' },
+    { loc: site + '/#/novedades', pri: '0.8' },
+    { loc: site + '/#/ofertas', pri: '0.8' },
+    { loc: site + '/#/ayuda', pri: '0.5' },
+    { loc: site + '/#/legal', pri: '0.3' }
+  ].concat(slugs.map(function (sl) { return { loc: site + '/#/p/' + sl, pri: '0.7' }; }));
+
+  const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map(function (u) {
+      return '  <url><loc>' + u.loc + '</loc><lastmod>' + today + '</lastmod><priority>' + u.pri + '</priority></url>';
+    }).join('\n') + '\n</urlset>\n';
+  await writeFile(join(dist, 'sitemap.xml'), sitemap, 'utf8');
+
+  if (envName !== 'staging') {
+    await writeFile(join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ' + site + '/sitemap.xml\n', 'utf8');
+  } else {
+    await writeFile(join(dist, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf8');
+  }
+
   let bytes = 0, count = 0;
   async function walk(dir) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
