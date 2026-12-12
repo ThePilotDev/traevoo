@@ -528,6 +528,11 @@
       });
       return;
     }
+    if (a === 'export-orders') {
+      e.preventDefault();
+      exportOrders();
+      return;
+    }
     if (a === 'ticket-status') {
       e.preventDefault();
       ML.SB.updateTicket(el.getAttribute('data-ref'), { status: el.getAttribute('data-status') }).then(function (res) {
@@ -1709,6 +1714,49 @@
     ML._costBreak = out;
   }
 
+  async function loadAdminStats() {
+    const box = document.getElementById('admStats');
+    if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
+    try {
+      const orders = (await ML.SB.adminOrders()) || [];
+      const tickets = (await ML.SB.adminTickets()) || [];
+      const vendido = orders.reduce(function (a2, o) { return a2 + (Number(o.total_eur) || 0); }, 0);
+      const porVerificar = orders.filter(function (o) { return o.payment_status !== 'confirmado' && o.payment_ref; }).length;
+      const abiertos = tickets.filter(function (x) { return x.status !== 'resuelto'; }).length;
+      const cards = [
+        ['Productos activos', S.all().length],
+        ['Pedidos', orders.length],
+        ['Por verificar pago', porVerificar],
+        ['Tickets abiertos', abiertos],
+        ['Vendido USD', Math.round(vendido * 100) / 100]
+      ];
+      box.innerHTML = cards.map(function (c) {
+        return '<div class="stat"><span>' + c[0] + '</span><strong>' + c[1] + '</strong></div>';
+      }).join('');
+    } catch (e) { box.innerHTML = '<span class="hint">Sin datos.</span>'; }
+  }
+
+  async function exportOrders() {
+    const rows = (await ML.SB.adminOrders()) || [];
+    const head = ['Pedido', 'Fecha', 'Cliente', 'Correo', 'Total USD', 'Total Bs', 'Pago', 'Estado', 'Referencia'];
+    const body = rows.map(function (o) {
+      const c = o.customer || {};
+      return [o.ref, new Date(o.created_at).toISOString().slice(0, 10), c.name || '', c.email || '',
+        Number(o.total_eur) || 0, Number(o.total_bs) || 0, o.payment_status || '', o.status || '',
+        (o.payment_ref && o.payment_ref.reference) || '']
+        .map(function (x) { return '"' + String(x).replace(/"/g, '""') + '"'; }).join(';');
+    });
+    const csv = [head.join(';')].concat(body).join('\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'traevoo-pedidos-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    ML.toast('Pedidos exportados', 'ok');
+  }
+
   async function loadAdminTickets() {
     const box = document.getElementById('admTickets');
     if (!box || !(ML.SB && ML.SB.enabled && ML.SB.session)) return;
@@ -2195,7 +2243,7 @@
         if (u) {
           S.login(u.email, u.name);
           await loadIdentity();
-          if (location.hash.indexOf('/admin') > -1) loadSmartStats();
+          if (location.hash.indexOf('/admin') > -1) { loadSmartStats(); loadAdminStats(); }
           await syncCart();
           setTimeout(maybeCompleteProfile, 900);
         } else if (S.state.user) {
@@ -2225,7 +2273,7 @@
       } catch (e) {}
       if (ML.SB.session) {
         await loadIdentity();
-        if (location.hash.indexOf('/admin') > -1) loadSmartStats();
+        if (location.hash.indexOf('/admin') > -1) { loadSmartStats(); loadAdminStats(); }
         await syncOrders();
         if (ML.remoteOrders && ML.remoteOrders.length) render();
       }
@@ -2261,7 +2309,7 @@
       return;
     }
 
-    if (p === '/admin') setTimeout(function () { render(); loadSmartStats(); loadAdminOrders(); loadAdminTickets(); }, 50);
+    if (p === '/admin') setTimeout(function () { render(); loadSmartStats(); loadAdminOrders(); loadAdminTickets(); loadAdminStats(); }, 50);
     if ((p === '/carrito' || p === '/checkout') && ML.SB && ML.SB.enabled) {
       ML.SB.products().then(function (list) {
         if (list) S.setCatalog(list);

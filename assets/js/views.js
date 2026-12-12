@@ -1242,15 +1242,16 @@
         '<section id="garantia"><h2>3. Garantía, devoluciones y cancelaciones</h2>' +
           '<p><strong>Garantía:</strong> 30 días por defectos de funcionamiento desde la entrega. Cubre fallas de fábrica, no daños por uso, golpes o humedad.</p>' +
           '<p><strong>Devolución por defecto:</strong> tienes 48 horas desde la entrega para reportarlo con fotos o video. Evaluamos y resolvemos con reemplazo o devolución del 100% por el mismo medio de pago.</p>' +
-          '<p><strong>Devolución por arrepentimiento:</strong> si el producto está sellado y sin uso, puedes devolverlo dentro de los 7 días siguientes. El reembolso es del 100% del producto; el costo de entrega no se devuelve salvo error nuestro.</p>' +
+          '<p><strong>Sin devolución por arrepentimiento:</strong> no aceptamos devoluciones por cambio de opinión. Cada equipo se prueba y se revisa antes de entregarse, y la condición exacta está publicada en la ficha. Solo se atienden fallas de fábrica o defectos de funcionamiento.</p>' +
           '<p><strong>Cancelación:</strong> puedes cancelar sin costo mientras el pedido no haya sido comprado al proveedor. Si ya se compró, se aplica la política de devolución.</p>' +
           '<p><strong>Agotado después del pago:</strong> si la pieza no está disponible al confirmar la compra, se devuelve el 100% o se ofrece un reemplazo equivalente que debes autorizar.</p>' +
         '</section>' +
 
         '<section id="identidad"><h2>4. Identidad y contacto</h2>' +
-          '<p>Traevoo es una tienda independiente operada en Venezuela por <strong>Jose Gregorio Duarte Navarro</strong>, cédula <strong>32155806</strong>.</p>' +
+          '<p>Traevoo es una tienda independiente operada en Venezuela por <strong>Jose Gregorio Duarte Navarro</strong>, cédula <strong>32155806</strong>, RIF <strong>J-321558069</strong>.</p>' +
+          '<p>Domicilio fiscal: San Cristóbal, estado Táchira, Venezuela.</p>' +
           '<p>Contacto: <a class="link-underline" href="mailto:hola@traevoo.com">hola@traevoo.com</a>. Reclamos y soporte: desde <a class="link-underline" href="#/ayuda">el centro de ayuda</a>, con número de ticket.</p>' +
-          '<p>RIF y domicilio fiscal se publicarán al completar el registro mercantil.</p>' +
+          
         '</section>' +
 
         '<section id="privacidad"><h2>5. Privacidad</h2><p>Guardamos nombre, correo, teléfono y dirección para procesar y entregar tu pedido, y nada más. No vendemos datos a terceros. Los datos de pago no se almacenan: se coordinan por WhatsApp y se verifican manualmente.</p><p>Puedes pedir la eliminación de tu cuenta escribiendo a ' + C.email + '. En esta demo, los datos viven únicamente en tu navegador.</p></section>' +
@@ -1370,6 +1371,12 @@
                 '</div>' +
                 '<button class="btn btn--primary btn--block" type="submit" style="margin-top:12px">Guardar márgenes</button>' +
               '</form>' +
+            '</div>' +
+
+            '<div class="panel panel--wide">' +
+              '<h2 class="panel__title">' + ico('box') + ' Resumen</h2>' +
+              '<div class="stats-grid" id="admStats"><span class="hint">Cargando…</span></div>' +
+              '<button class="btn btn--line btn--sm" type="button" data-action="export-orders" style="margin-top:12px">Exportar pedidos (CSV)</button>' +
             '</div>' +
 
             '<div class="panel panel--wide">' +

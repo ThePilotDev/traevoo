@@ -1190,3 +1190,8 @@ ul, ol { margin: 0; }
 .ticket-row__act { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .ticket-login { padding: 14px 0; }
 @media (max-width: 640px) { .ticket-grid { grid-template-columns: 1fr; } .ticket-row { flex-direction: column; } }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.stat { border: 1px solid var(--line); border-radius: 3px; padding: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
+.stat span { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.stat strong { font: 400 22px/1 var(--f-display); }
