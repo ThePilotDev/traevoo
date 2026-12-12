@@ -207,7 +207,7 @@
 
       const err = params.get('error_description') || params.get('error');
       if (err) {
-        history.replaceState(null, '', location.pathname + location.search + '#/');
+        history.replaceState(null, '', '/');
         return { error: err.replace(/\+/g, ' ') };
       }
 
@@ -217,7 +217,7 @@
       const expires = params.get('expires_in');
       const type = params.get('type') || 'oauth';
       this._setSession({ access_token: access, refresh_token: refresh, expires_in: Number(expires) || 3600 });
-      history.replaceState(null, '', location.pathname + location.search + '#/');
+      history.replaceState(null, '', '/');
       await this.loadUser();
       return { type: type };
     },

@@ -41,7 +41,7 @@
       let title = c.title || (BRAND + ' — Lo difícil de encontrar, más fácil de comprar');
       let desc = c.description || 'Tienda independiente de catálogo curado. Precio final en bolívares, entrega Express o Smart y garantía Traevoo.';
       const image = abs(c.image);
-      const url = SITE + '/#' + (route || '/');
+      const url = SITE + (route && route !== '/' ? route : '/');
 
       document.title = title;
       setMeta('name', 'description', desc);
@@ -73,14 +73,14 @@
           description: (p.sub || '') + ' ' + ((p.specs || []).join('. ')),
           sku: p.id,
           image: (p.images && p.images.length ? p.images : [p.img]).map(abs),
-          url: SITE + '/#/p/' + p.slug,
+          url: SITE + '/p/' + p.slug,
           offers: {
             '@type': 'Offer',
             priceCurrency: 'USD',
             price: Number(p.price) || 0,
             availability: disponible ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
             itemCondition: /nuevo/i.test(p.cond || '') ? 'https://schema.org/NewCondition' : 'https://schema.org/UsedCondition',
-            url: SITE + '/#/p/' + p.slug,
+            url: SITE + '/p/' + p.slug,
             seller: { '@type': 'Organization', name: BRAND }
           }
         });
@@ -89,8 +89,8 @@
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: 'Inicio', item: SITE + '/' },
-            { '@type': 'ListItem', position: 2, name: p.cat, item: SITE + '/#/tienda?cat=' + encodeURIComponent(p.cat) },
-            { '@type': 'ListItem', position: 3, name: p.brand + ' ' + p.title, item: SITE + '/#/p/' + p.slug }
+            { '@type': 'ListItem', position: 2, name: p.cat, item: SITE + '/tienda?cat=' + encodeURIComponent(p.cat) },
+            { '@type': 'ListItem', position: 3, name: p.brand + ' ' + p.title, item: SITE + '/p/' + p.slug }
           ]
         });
       } else {

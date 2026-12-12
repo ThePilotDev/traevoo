@@ -69,12 +69,12 @@ async function main() {
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
     { loc: site + '/', pri: '1.0' },
-    { loc: site + '/#/tienda', pri: '0.9' },
-    { loc: site + '/#/novedades', pri: '0.8' },
-    { loc: site + '/#/ofertas', pri: '0.8' },
-    { loc: site + '/#/ayuda', pri: '0.5' },
-    { loc: site + '/#/legal', pri: '0.3' }
-  ].concat(slugs.map(function (sl) { return { loc: site + '/#/p/' + sl, pri: '0.7' }; }));
+    { loc: site + '/tienda', pri: '0.9' },
+    { loc: site + '/novedades', pri: '0.8' },
+    { loc: site + '/ofertas', pri: '0.8' },
+    { loc: site + '/ayuda', pri: '0.5' },
+    { loc: site + '/legal', pri: '0.3' }
+  ].concat(slugs.map(function (sl) { return { loc: site + '/p/' + sl, pri: '0.7' }; }));
 
   const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map(function (u) {
@@ -87,6 +87,9 @@ async function main() {
   } else {
     await writeFile(join(dist, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf8');
   }
+
+  // fallback SPA: las rutas limpias se sirven con index.html
+  await writeFile(join(dist, '_redirects'), '/* /index.html 200\n', 'utf8');
 
   let bytes = 0, count = 0;
   async function walk(dir) {

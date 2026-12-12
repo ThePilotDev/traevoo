@@ -43,13 +43,13 @@
     const showRef = opts && opts.ref;
     return '<article class="card' + (soldout ? ' card--off' : '') + '">' +
       '<div class="card__media">' +
-        '<a href="#/p/' + p.slug + '" aria-label="' + esc(p.brand + ' ' + p.title) + '">' + imgTag(p.img, p.brand + ' ' + p.title, { sizes: '(max-width: 720px) 50vw, 25vw' }) + '</a>' +
+        '<a href="/p/' + p.slug + '" aria-label="' + esc(p.brand + ' ' + p.title) + '">' + imgTag(p.img, p.brand + ' ' + p.title, { sizes: '(max-width: 720px) 50vw, 25vw' }) + '</a>' +
         '<button class="card__fav' + (fav ? ' is-on' : '') + '" data-action="fav" data-id="' + p.id + '" aria-label="Guardar ' + esc(p.title) + '" aria-pressed="' + fav + '">' + ico('heart') + '</button>' +
         (soldout ? '<span class="card__flag">Agotado</span>' : '') +
       '</div>' +
       '<div class="card__body">' +
         '<span class="card__brand">' + esc(p.brand) + '</span>' +
-        '<h3><a href="#/p/' + p.slug + '">' + esc(p.title) + '</a></h3>' +
+        '<h3><a href="/p/' + p.slug + '">' + esc(p.title) + '</a></h3>' +
         '<p class="card__meta">' + esc(p.cond) + ' <i>·</i> ' + SHORT[p.availability] + '</p>' +
         '<div class="card__price">' +
           '<span class="card__off">-' + F.discount + '%</span>' +
@@ -136,10 +136,10 @@
 
     const heroMedia = heroA
       ? '<div class="hero__media">' +
-          '<figure class="hero__shot hero__shot--a"><a href="#/p/' + heroA.slug + '"><img src="' + heroA.img + '" alt="' + esc(heroA.brand + ' ' + heroA.title) + '"></a>' +
+          '<figure class="hero__shot hero__shot--a"><a href="/p/' + heroA.slug + '"><img src="' + heroA.img + '" alt="' + esc(heroA.brand + ' ' + heroA.title) + '"></a>' +
             '<figcaption><span>' + esc(heroA.brand + ' ' + heroA.title) + '</span><span>' + usd(heroA.price) + '</span></figcaption></figure>' +
-          (heroB ? '<figure class="hero__shot hero__shot--b"><a href="#/p/' + heroB.slug + '"><img src="' + heroB.img + '" alt="' + esc(heroB.brand + ' ' + heroB.title) + '"></a></figure>' : '') +
-          (heroC ? '<figure class="hero__shot hero__shot--c"><a href="#/p/' + heroC.slug + '"><img src="' + heroC.img + '" alt="' + esc(heroC.brand + ' ' + heroC.title) + '"></a></figure>' : '') +
+          (heroB ? '<figure class="hero__shot hero__shot--b"><a href="/p/' + heroB.slug + '"><img src="' + heroB.img + '" alt="' + esc(heroB.brand + ' ' + heroB.title) + '"></a></figure>' : '') +
+          (heroC ? '<figure class="hero__shot hero__shot--c"><a href="/p/' + heroC.slug + '"><img src="' + heroC.img + '" alt="' + esc(heroC.brand + ' ' + heroC.title) + '"></a></figure>' : '') +
         '</div>'
       : '<div class="hero__media hero__media--empty">' +
           '<div class="hero-empty">' +
@@ -160,8 +160,8 @@
             '<h1 class="hero__title">Lo difícil<br>de encontrar,<br><em>más fácil</em><br>de comprar.</h1>' +
             '<p class="hero__sub">Grandes marcas, descubrimientos inesperados y productos que merecen estar más cerca de ti.</p>' +
             '<div class="hero__cta">' +
-              '<a class="btn btn--primary" href="#/tienda">Explorar tienda</a>' +
-              '<a class="btn btn--line" href="#/novedades">Descubrir novedades</a>' +
+              '<a class="btn btn--primary" href="/tienda">Explorar tienda</a>' +
+              '<a class="btn btn--line" href="/novedades">Descubrir novedades</a>' +
             '</div>' +
             '<ul class="hero__notes"><li>Entrega Express o Smart</li><li>Pago en bolívares</li><li>Garantía Traevoo</li></ul>' +
           '</div>' +
@@ -170,17 +170,17 @@
       '</section>' +
 
       '<div class="brands"><div class="container brands__in">' +
-        brands.map((b) => '<a href="#/marca/' + encodeURIComponent(b) + '">' + b + '</a>').join('') +
+        brands.map((b) => '<a href="/marca/' + encodeURIComponent(b) + '">' + b + '</a>').join('') +
       '</div></div>' +
 
       '<section class="section container">' +
-        secHead('01', 'Recién llegado', '#/novedades', 'Ver novedades') +
+        secHead('01', 'Recién llegado', '/novedades', 'Ver novedades') +
         (nuevos.length ? grid(nuevos) : seccionVacia('Todavía no hay piezas', 'La primera tanda está en camino. Escríbenos y te avisamos.') ) +
       '</section>' +
 
       (ofertas.length
         ? '<section class="section container">' +
-            secHead('02', 'Ofertas seleccionadas', '#/ofertas', 'Ver ofertas', 'Precios de referencia del fabricante. Sin urgencias inventadas.') +
+            secHead('02', 'Ofertas seleccionadas', '/ofertas', 'Ver ofertas', 'Precios de referencia del fabricante. Sin urgencias inventadas.') +
             grid(ofertas) +
           '</section>'
         : '') +
@@ -191,28 +191,28 @@
             '<p class="eyebrow">La selección</p>' +
             '<h2 class="feature__title">No vendemos todo.<br>Vendemos lo que <em>vale la pena</em>.</h2>' +
             '<p class="feature__text">Cada pieza entra al catálogo por una razón: calidad comprobada, un precio que tiene sentido y disponibilidad real. Si no la usaríamos nosotros, no está aquí.</p>' +
-            '<a class="sec-link" href="#/tienda">Ver el catálogo ' + ico('arrow') + '</a>' +
+            '<a class="sec-link" href="/tienda">Ver el catálogo ' + ico('arrow') + '</a>' +
           '</div>' +
           (editorial
-            ? '<figure class="feature__media"><a href="#/p/' + editorial.slug + '"><img src="' + editorial.img + '" alt="' + esc(editorial.brand + ' ' + editorial.title) + '" loading="lazy"></a></figure>'
+            ? '<figure class="feature__media"><a href="/p/' + editorial.slug + '"><img src="' + editorial.img + '" alt="' + esc(editorial.brand + ' ' + editorial.title) + '" loading="lazy"></a></figure>'
             : '<figure class="feature__media feature__media--empty"><span class="hero-empty__mark"><img src="brand/isotype.svg" alt="Traevoo"></span></figure>') +
         '</div>' +
       '</section>' +
 
       (destacados.length
         ? '<section class="section container">' +
-            secHead('03', 'Destacados', '#/tienda?sort=destacado', 'Ver catálogo') +
+            secHead('03', 'Destacados', '/tienda?sort=destacado', 'Ver catálogo') +
             grid(destacados) +
           '</section>'
         : '') +
 
       '<section class="section container">' +
-        secHead('04', 'Categorías', '#/categorias', 'Todas las categorías') +
+        secHead('04', 'Categorías', '/categorias', 'Todas las categorías') +
         '<div class="cat-grid">' +
           ML.CATS.map((c) => {
             const meta = ML.CAT_META[c] || {};
             const n = all.filter((p) => p.cat === c).length;
-            return '<a class="cat-tile" href="#/tienda?cat=' + encodeURIComponent(c) + '">' +
+            return '<a class="cat-tile" href="/tienda?cat=' + encodeURIComponent(c) + '">' +
               '<img src="' + (meta.img || 'assets/img/placeholder.svg') + '" alt="' + c + '" loading="lazy">' +
               '<span class="cat-tile__body"><span class="cat-tile__name">' + c + '</span><span class="cat-tile__n">' + n + ' piezas</span></span>' +
             '</a>';
@@ -226,7 +226,7 @@
           ML.COLLECTIONS.map((col) => {
             let items = col.ids.map((id) => S.byId(id)).filter(Boolean);
             if (!items.length) items = all.slice(0, 3);
-            return '<a class="coll" href="#/c/' + col.id + '">' +
+            return '<a class="coll" href="/c/' + col.id + '">' +
               '<span class="coll__imgs">' + items.map((p) => '<img src="' + p.img + '" alt="' + esc(p.title) + '" loading="lazy">').join('') + '</span>' +
               '<span class="coll__body"><h3>' + col.title + '</h3><p>' + col.blurb + '</p><span class="coll__link">Ver selección ' + ico('arrow') + '</span></span>' +
             '</a>';
@@ -313,7 +313,7 @@
     const total = list.length;
     const page = list.slice(0, shown);
 
-    const base = mode === 'ofertas' ? '#/ofertas' : mode === 'nuevo' ? '#/novedades' : '#/tienda';
+    const base = mode === 'ofertas' ? '/ofertas' : mode === 'nuevo' ? '/novedades' : '/tienda';
     const hrefWith = (over) => {
       const cur = Object.assign({ cat: cat, q: term, sort: sort, subcat: subcat, cond: cond, avail: avail, min: min, max: max, n: shown }, over || {});
       const params = [];
@@ -401,7 +401,7 @@
             ? skeleton
             : (page.length
                 ? grid(page, '', mode === 'ofertas' ? { ref: true } : null)
-                : '<div class="empty"><span class="empty__mark">' + ico('search') + '</span><h2>Nada por aquí todavía</h2><p>No encontramos piezas con ese filtro. Prueba con otra categoría o pídenos algo concreto.</p><a class="btn btn--primary" href="#/solicitar">Solicitar un producto</a></div>')) +
+                : '<div class="empty"><span class="empty__mark">' + ico('search') + '</span><h2>Nada por aquí todavía</h2><p>No encontramos piezas con ese filtro. Prueba con otra categoría o pídenos algo concreto.</p><a class="btn btn--primary" href="/solicitar">Solicitar un producto</a></div>')) +
 
         (ready && total > shown
           ? '<div class="shop-more"><a class="btn btn--line" href="' + hrefWith({ n: shown + step }) + '">Ver más · ' + (total - shown) + ' restantes</a></div>'
@@ -409,7 +409,7 @@
 
         '<div class="shop-foot">' +
           '<p class="muted">' + ico('search') + ' ¿No lo encuentras? Cuéntanos qué buscas y lo conseguimos.</p>' +
-          '<a class="sec-link" href="#/solicitar">Solicitar un producto ' + ico('arrow') + '</a>' +
+          '<a class="sec-link" href="/solicitar">Solicitar un producto ' + ico('arrow') + '</a>' +
         '</div>' +
       '</div>';
 
@@ -429,7 +429,7 @@
           '<h1 class="page-title">' + esc(brand) + '</h1>' +
           '<p class="page-sub">Todo lo que tenemos de ' + esc(brand) + ', con precio final en bolívares y entrega a toda Venezuela.</p>' +
         '</div>' +
-        (list.length ? grid(list) : '<div class="empty"><span class="empty__mark">' + ico('tag') + '</span><h2>Sin piezas de ' + esc(brand) + ' por ahora</h2><p>Podemos conseguirla: cuéntanos el modelo exacto.</p><a class="btn btn--primary" href="#/solicitar">Solicitar un producto</a></div>') +
+        (list.length ? grid(list) : '<div class="empty"><span class="empty__mark">' + ico('tag') + '</span><h2>Sin piezas de ' + esc(brand) + ' por ahora</h2><p>Podemos conseguirla: cuéntanos el modelo exacto.</p><a class="btn btn--primary" href="/solicitar">Solicitar un producto</a></div>') +
       '</div>';
     return { title: esc(brand) + ' — Traevoo', html, cleanup: null };
   };
@@ -446,7 +446,7 @@
           ML.CATS.map((c) => {
             const meta = ML.CAT_META[c] || {};
             const n = all.filter((p) => p.cat === c).length;
-            return '<a class="cat-tile cat-tile--big" href="#/tienda?cat=' + encodeURIComponent(c) + '">' +
+            return '<a class="cat-tile cat-tile--big" href="/tienda?cat=' + encodeURIComponent(c) + '">' +
               '<img src="' + (meta.img || '') + '" alt="' + c + '" loading="lazy">' +
               '<span class="cat-tile__body"><span class="cat-tile__name">' + c + '</span><span class="cat-tile__blurb">' + (meta.blurb || '') + '</span><span class="cat-tile__n">' + n + ' piezas</span></span>' +
             '</a>';
@@ -461,7 +461,7 @@
      ======================================================= */
   V.collection = function (q) {
     const col = ML.COLLECTIONS.find((c) => c.id === q.id);
-    if (!col) return { title: 'No encontrado — Traevoo', html: '<div class="container page-pad"><div class="empty"><h2>Esa selección no existe</h2><a class="btn btn--primary" href="#/tienda">Ir a la tienda</a></div></div>', cleanup: null };
+    if (!col) return { title: 'No encontrado — Traevoo', html: '<div class="container page-pad"><div class="empty"><h2>Esa selección no existe</h2><a class="btn btn--primary" href="/tienda">Ir a la tienda</a></div></div>', cleanup: null };
     const items = col.ids.map((id) => S.byId(id)).filter(Boolean);
     return {
       title: col.title + ' — Traevoo',
@@ -476,7 +476,7 @@
   V.product = function (q) {
     const p = S.bySlug(q.slug);
     if (!p) {
-      return { title: 'No encontrado — Traevoo', html: '<div class="container page-pad"><div class="empty"><span class="empty__mark">' + ico('search') + '</span><h2>Esa pieza ya no está</h2><p>Puede que se haya agotado. Mira lo que hay hoy en la tienda.</p><a class="btn btn--primary" href="#/tienda">Ir a la tienda</a></div></div>', cleanup: null };
+      return { title: 'No encontrado — Traevoo', html: '<div class="container page-pad"><div class="empty"><span class="empty__mark">' + ico('search') + '</span><h2>Esa pieza ya no está</h2><p>Puede que se haya agotado. Mira lo que hay hoy en la tienda.</p><a class="btn btn--primary" href="/tienda">Ir a la tienda</a></div></div>', cleanup: null };
     }
     const variants = S.variantsOf(p);
     const available = S.availableVariants(p);
@@ -496,7 +496,7 @@
 
     const html =
       '<div class="container">' +
-        '<nav class="crumbs" aria-label="Ruta"><a href="#/">Inicio</a><span>/</span><a href="#/tienda">Tienda</a><span>/</span><a href="#/tienda?cat=' + encodeURIComponent(p.cat) + '">' + p.cat + '</a><span>/</span><span class="crumbs__now">' + esc(p.brand + ' ' + p.title) + '</span></nav>' +
+        '<nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a><span>/</span><a href="/tienda">Tienda</a><span>/</span><a href="/tienda?cat=' + encodeURIComponent(p.cat) + '">' + p.cat + '</a><span>/</span><span class="crumbs__now">' + esc(p.brand + ' ' + p.title) + '</span></nav>' +
 
         '<div class="pdp">' +
           '<div class="pdp__gallery">' +
@@ -513,7 +513,7 @@
           '</div>' +
 
           '<div class="pdp__info">' +
-            '<div class="pdp__top"><a class="pdp__brand" href="#/marca/' + encodeURIComponent(p.brand) + '">' + esc(p.brand) + '</a><span class="pdp__cat">' + esc(p.cat) + (p.subcat ? ' · ' + esc(p.subcat) : '') + '</span></div>' +
+            '<div class="pdp__top"><a class="pdp__brand" href="/marca/' + encodeURIComponent(p.brand) + '">' + esc(p.brand) + '</a><span class="pdp__cat">' + esc(p.cat) + (p.subcat ? ' · ' + esc(p.subcat) : '') + '</span></div>' +
             '<h1 class="pdp__title">' + esc(p.brand) + ' ' + esc(p.title) + '</h1>' +
             '<p class="pdp__sub">' + esc(p.sub) + '</p>' +
 
@@ -573,7 +573,7 @@
           '</div>' +
         '</div>' +
 
-        '<section class="section">' + secHead('—', 'También te puede gustar', '#/tienda', 'Ver todo') + grid(related) + '</section>' +
+        '<section class="section">' + secHead('—', 'También te puede gustar', '/tienda', 'Ver todo') + grid(related) + '</section>' +
       '</div>' +
       (soldout ? '' :
         '<div class="buybar"><div class="buybar__info"><span>' + esc(p.brand + ' ' + p.title) + '</span><strong>' + usd(p.price) + ' · ' + bs(F.bs(p.price)) + '</strong></div><button class="btn btn--primary" data-action="add" data-id="' + p.id + '">Añadir</button></div>');
@@ -613,7 +613,7 @@
       '<span class="empty__mark">' + ico('cart') + '</span>' +
       '<h1>Tu carrito está vacío</h1>' +
       '<p>Empieza por la selección de la semana o busca algo concreto en el catálogo.</p>' +
-      '<div class="empty__actions"><a class="btn btn--primary" href="#/tienda">Explorar tienda</a><a class="btn btn--line" href="#/novedades">Ver novedades</a></div>' +
+      '<div class="empty__actions"><a class="btn btn--primary" href="/tienda">Explorar tienda</a><a class="btn btn--line" href="/novedades">Ver novedades</a></div>' +
     '</div></div>';
   }
 
@@ -638,10 +638,10 @@
           '<div class="cart-lines">' +
             t.lines.map((l) =>
               '<article class="cart-line">' +
-                '<a class="cart-line__img" href="#/p/' + l.p.slug + '"><img src="' + ((l.variant && l.variant.image) || l.p.img) + '" alt="' + esc(l.p.title) + '"></a>' +
+                '<a class="cart-line__img" href="/p/' + l.p.slug + '"><img src="' + ((l.variant && l.variant.image) || l.p.img) + '" alt="' + esc(l.p.title) + '"></a>' +
                 '<div class="cart-line__body">' +
                   '<span class="cart-line__brand">' + esc(l.p.brand) + '</span>' +
-                  '<h2><a href="#/p/' + l.p.slug + '">' + esc(l.p.title) + (l.variant ? ' · ' + esc(l.variant.label) : '') + '</a></h2>' +
+                  '<h2><a href="/p/' + l.p.slug + '">' + esc(l.p.title) + (l.variant ? ' · ' + esc(l.variant.label) : '') + '</a></h2>' +
                   '<p class="muted">' + esc((l.variant && l.variant.condition) || l.p.cond) + ' · ' + SHORT[l.p.availability] + '</p>' +
                   '<div class="qty qty--sm">' +
                     '<button type="button" data-action="qty" data-id="' + l.p.id + '" data-key="' + l.key + '" data-delta="-1" aria-label="Quitar uno">' + ico('minus') + '</button>' +
@@ -655,7 +655,7 @@
                   '<button class="cart-line__del" data-action="remove" data-id="' + l.p.id + '" data-key="' + l.key + '" aria-label="Quitar ' + esc(l.p.title) + '">' + ico('trash') + '</button>' +
                 '</div>' +
               '</article>').join('') +
-            '<a class="sec-link sec-link--back" href="#/tienda">' + ico('arrow') + ' Seguir comprando</a>' +
+            '<a class="sec-link sec-link--back" href="/tienda">' + ico('arrow') + ' Seguir comprando</a>' +
           '</div>' +
 
           '<aside class="summary">' +
@@ -694,7 +694,7 @@
               '<div class="summary__bs">' + bs(t.totalBs, true) + '</div>' +
               '<small>Tasa USDT del ' + ML.dateLong(F.rate ? F.rate.at : Date.now()) + ' · ' + rate(t.rate) + ' Bs/US$</small>' +
             '</div>' +
-            '<a class="btn btn--primary btn--block" href="#/checkout">Continuar al pago ' + ico('arrow') + '</a>' +
+            '<a class="btn btn--primary btn--block" href="/checkout">Continuar al pago ' + ico('arrow') + '</a>' +
             '<p class="summary__note">' + ico('lock') + ' Bloqueamos el precio 20 minutos. Confirmamos disponibilidad antes de procesar el pago.</p>' +
             '<ul class="summary__perks"><li>' + ico('shield') + 'Garantía 30 días</li><li>' + ico('truck') + 'Seguimiento</li><li>' + ico('whatsapp') + 'Atención directa</li></ul>' +
           '</aside>' +
@@ -717,7 +717,7 @@
     if (ML.cartCheck && ML.cartCheck.length) {
       return {
         title: 'Pago — Traevoo',
-        html: '<div class="container page-pad"><div class="empty"><span class="empty__mark">' + ico('clock') + '</span><h2>Revisa tu carrito</h2><p>Hay cambios de precio o disponibilidad que necesitas aceptar antes de pagar.</p><a class="btn btn--primary" href="#/carrito">Revisar el carrito</a></div></div>',
+        html: '<div class="container page-pad"><div class="empty"><span class="empty__mark">' + ico('clock') + '</span><h2>Revisa tu carrito</h2><p>Hay cambios de precio o disponibilidad que necesitas aceptar antes de pagar.</p><a class="btn btn--primary" href="/carrito">Revisar el carrito</a></div></div>',
         cleanup: null
       };
     }
@@ -800,7 +800,7 @@
               '<p class="co-note">' + ico('lock') + ' No pedimos datos de tarjeta. El pago se coordina por WhatsApp y queda registrado en tu pedido.</p>' +
             '</section>' +
 
-            '<label class="check"><input type="checkbox" name="terms" required><span>Acepto los <a href="#/legal" target="_blank">términos</a>, la <a href="#/legal#privacidad" target="_blank">política de privacidad</a> y entiendo que la disponibilidad se confirma antes de procesar el pago.</span></label>' +
+            '<label class="check"><input type="checkbox" name="terms" required><span>Acepto los <a href="/legal" target="_blank">términos</a>, la <a href="/legal#privacidad" target="_blank">política de privacidad</a> y entiendo que la disponibilidad se confirma antes de procesar el pago.</span></label>' +
             '<button class="btn btn--primary btn--block btn--lg" type="submit">Confirmar pedido · ' + bs(t.totalBs) + '</button>' +
             '<p class="co-secure">' + ico('shield') + 'Después de confirmar verás los datos de pago y el resumen. Nada se cobra automáticamente.</p>' +
           '</form>' +
@@ -876,7 +876,7 @@
         html: '<div class="container page-pad"><div class="empty empty--big"><span class="empty__mark">' + ico('box') + '</span>' +
           '<h1>Buscar un pedido</h1><p>Escribe el número que te enviamos al confirmar (empieza con <strong>TRV-</strong>) o entra a tu cuenta.</p>' +
           '<form class="search-inline search-inline--narrow" data-form="find-order"><input name="ref" placeholder="TRV-XXXXX" aria-label="Número de pedido"><input name="email" type="email" placeholder="Tu correo" aria-label="Correo del pedido"><button class="btn btn--primary" type="submit">Buscar</button></form>' +
-          '<p class="muted" style="margin-top:16px"><a class="link-underline" href="#/pedidos">Ver todos mis pedidos</a></p>' +
+          '<p class="muted" style="margin-top:16px"><a class="link-underline" href="/pedidos">Ver todos mis pedidos</a></p>' +
           '</div></div>',
         cleanup: null
       };
@@ -961,7 +961,7 @@
             '<div class="summary__row"><span>' + d.label + ' · ' + d.days + '</span><span>' + (order.shipping ? usd(order.shipping) : 'Gratis') + '</span></div>' +
             '<div class="summary__total"><div><span>Total</span><strong>' + usd(order.total) + '</strong></div><div class="summary__bs">' + bs(order.totalBs, true) + '</div><small>' + rate(order.rate) + ' Bs/US$</small></div>' +
             '<div class="summary__block"><span class="eyebrow">Entrega</span><p class="summary__addr">' + esc(order.customer.name) + '<br>' + esc(order.customer.address) + '<br>' + esc(order.customer.city) + ', ' + esc(order.customer.state) + '<br><span class="mono">' + esc(order.customer.phone) + '</span></p></div>' +
-            '<a class="btn btn--line btn--block" href="#/tienda">Seguir comprando</a>' +
+            '<a class="btn btn--line btn--block" href="/tienda">Seguir comprando</a>' +
             '<p class="summary__note">' + ico('mail') + ' Enviamos la confirmación a <strong>' + esc(order.customer.email) + '</strong>.</p>' +
           '</aside>' +
         '</div>' +
@@ -981,7 +981,7 @@
         (orders.length
           ? '<div class="orders">' + orders.map((o) => {
               const st = ML.STATUSES.find((s) => s.key === o.status) || ML.STATUSES[0];
-              return '<a class="order-card" href="#/pedido/' + o.ref + '">' +
+              return '<a class="order-card" href="/pedido/' + o.ref + '">' +
                 '<div class="order-card__top"><span class="mono">' + o.ref + '</span><span class="status">' + st.label + '</span><span class="mono">' + ML.dateLong(o.at) + '</span></div>' +
                 '<div class="order-card__body">' +
                   '<div class="order-card__thumbs">' + o.items.slice(0, 3).map((it) => '<img src="' + it.img + '" alt="">').join('') + '</div>' +
@@ -990,7 +990,7 @@
                 ico('arrow') +
               '</a>';
             }).join('') + '</div>'
-          : '<div class="empty"><span class="empty__mark">' + ico('box') + '</span><h2>Todavía no hay pedidos</h2><p>Cuando compres algo, aquí ves el estado y el seguimiento.</p><a class="btn btn--primary" href="#/tienda">Explorar tienda</a></div>') +
+          : '<div class="empty"><span class="empty__mark">' + ico('box') + '</span><h2>Todavía no hay pedidos</h2><p>Cuando compres algo, aquí ves el estado y el seguimiento.</p><a class="btn btn--primary" href="/tienda">Explorar tienda</a></div>') +
         '<div class="orders-search"><span class="eyebrow">¿Tienes un número?</span><form class="search-inline search-inline--narrow" data-form="find-order"><input name="ref" placeholder="TRV-XXXXX" aria-label="Número de pedido"><input name="email" type="email" placeholder="Tu correo" aria-label="Correo del pedido"><button class="btn btn--line" type="submit">Buscar</button></form></div>' +
       '</div>';
     return { title: 'Mis pedidos — Traevoo', html, cleanup: null };
@@ -1022,7 +1022,7 @@
     let body = '';
 
     if (tab === 'favs') {
-      body = favs.length ? grid(favs) : '<div class="empty"><span class="empty__mark">' + ico('heart') + '</span><h2>Sin favoritos todavía</h2><p>Toca el corazón de una pieza para guardarla aquí.</p><a class="btn btn--primary" href="#/tienda">Explorar tienda</a></div>';
+      body = favs.length ? grid(favs) : '<div class="empty"><span class="empty__mark">' + ico('heart') + '</span><h2>Sin favoritos todavía</h2><p>Toca el corazón de una pieza para guardarla aquí.</p><a class="btn btn--primary" href="/tienda">Explorar tienda</a></div>';
     } else if (tab === 'dirs') {
       const list = ML.addresses || [];
       const cards = list.map(function (a) {
@@ -1081,14 +1081,14 @@
     } else {
       body = orders.length ? '<div class="orders">' + orders.map((o) => {
         const st = ML.STATUSES.find((s) => s.key === o.status) || ML.STATUSES[0];
-        return '<a class="order-card" href="#/pedido/' + o.ref + '">' +
+        return '<a class="order-card" href="/pedido/' + o.ref + '">' +
           '<div class="order-card__top"><span class="mono">' + o.ref + '</span><span class="status">' + st.label + '</span></div>' +
           '<div class="order-card__body">' +
             '<div class="order-card__thumbs">' + o.items.slice(0, 3).map((it) => '<img src="' + it.img + '" alt="">').join('') + '</div>' +
             '<div><strong>' + esc(o.items[0].title) + (o.items.length > 1 ? ' y ' + (o.items.length - 1) + ' más' : '') + '</strong><span class="muted">' + ML.dateLong(o.at) + ' · ' + usd(o.total) + ' · ' + bs(o.totalBs) + '</span></div>' +
           '</div>' + ico('arrow') +
         '</a>';
-      }).join('') + '</div>' : '<div class="empty"><span class="empty__mark">' + ico('box') + '</span><h2>Todavía no hay pedidos</h2><p>Cuando compres algo, aquí verás el estado y el seguimiento.</p><a class="btn btn--primary" href="#/tienda">Explorar tienda</a></div>';
+      }).join('') + '</div>' : '<div class="empty"><span class="empty__mark">' + ico('box') + '</span><h2>Todavía no hay pedidos</h2><p>Cuando compres algo, aquí verás el estado y el seguimiento.</p><a class="btn btn--primary" href="/tienda">Explorar tienda</a></div>';
     }
 
     const html =
@@ -1097,15 +1097,15 @@
           '<span class="avatar avatar--lg">' + ML.initials(user.name) + '</span>' +
           '<div><p class="eyebrow">Mi cuenta</p><h1 class="account-name">' + esc(user.name) + '</h1><p class="account-mail">' + esc(user.email) + '</p></div>' +
           '<div class="account-head__actions">' +
-            ((S.state.roles || []).indexOf('admin') > -1 ? '<a class="btn btn--primary btn--sm" href="#/admin">Panel</a>' : '') +
+            ((S.state.roles || []).indexOf('admin') > -1 ? '<a class="btn btn--primary btn--sm" href="/admin">Panel</a>' : '') +
             '<button class="btn btn--line btn--sm" data-action="logout">Cerrar sesión</button>' +
           '</div>' +
         '</div>' +
         '<nav class="tabs">' +
-          '<a class="tab' + (tab === 'pedidos' ? ' is-on' : '') + '" href="#/cuenta?tab=pedidos">Pedidos <span>' + orders.length + '</span></a>' +
-          '<a class="tab' + (tab === 'favs' ? ' is-on' : '') + '" href="#/cuenta?tab=favs">Favoritos <span>' + favs.length + '</span></a>' +
-          '<a class="tab' + (tab === 'dirs' ? ' is-on' : '') + '" href="#/cuenta?tab=dirs">Direcciones <span>' + ((ML.addresses || []).length) + '</span></a>' +
-          '<a class="tab' + (tab === 'datos' ? ' is-on' : '') + '" href="#/cuenta?tab=datos">Datos</a>' +
+          '<a class="tab' + (tab === 'pedidos' ? ' is-on' : '') + '" href="/cuenta?tab=pedidos">Pedidos <span>' + orders.length + '</span></a>' +
+          '<a class="tab' + (tab === 'favs' ? ' is-on' : '') + '" href="/cuenta?tab=favs">Favoritos <span>' + favs.length + '</span></a>' +
+          '<a class="tab' + (tab === 'dirs' ? ' is-on' : '') + '" href="/cuenta?tab=dirs">Direcciones <span>' + ((ML.addresses || []).length) + '</span></a>' +
+          '<a class="tab' + (tab === 'datos' ? ' is-on' : '') + '" href="/cuenta?tab=datos">Datos</a>' +
         '</nav>' +
         body +
         (ML.SB && ML.SB.enabled
@@ -1148,7 +1148,7 @@
           '<span class="order-hero__check">' + ico('check') + '</span>' +
           '<h2>Recibimos tu solicitud</h2>' +
           '<p>Te escribimos por WhatsApp si encontramos el producto. Mientras tanto, puedes seguir explorando el catálogo.</p>' +
-          '<a class="btn btn--primary" href="#/tienda">Explorar tienda</a>' +
+          '<a class="btn btn--primary" href="/tienda">Explorar tienda</a>' +
         '</div>' +
       '</div>';
     return { title: 'Solicitar un producto — Traevoo', html, cleanup: null };
@@ -1175,7 +1175,7 @@
                 '<button class="btn btn--primary" type="submit">Enviar a soporte</button>' +
               '</form>' +
               '<div id="myTickets"></div>'
-            : '<div class="ticket-login"><p>Para abrir un ticket entra a tu cuenta. También puedes escribirnos a <a class="link-underline" href="mailto:hola@traevoo.com">hola@traevoo.com</a>.</p><a class="btn btn--line" href="#/cuenta">Entrar</a></div>') +
+            : '<div class="ticket-login"><p>Para abrir un ticket entra a tu cuenta. También puedes escribirnos a <a class="link-underline" href="mailto:hola@traevoo.com">hola@traevoo.com</a>.</p><a class="btn btn--line" href="/cuenta">Entrar</a></div>') +
         '</section>' +
 
         '<section class="help-block" id="protocolos">' +
@@ -1223,7 +1223,7 @@
           '<div class="contact-grid">' +
             '<a class="contact" href="' + ML.wa('Hola Traevoo, necesito ayuda.') + '" data-action="whatsapp" data-msg="Hola Traevoo, necesito ayuda."><span class="contact__ic">' + ico('whatsapp') + '</span><strong>WhatsApp</strong><span>Lun–Sáb · 9:00 a 18:00</span><small>Respuesta media: 12 min</small></a>' +
             '<a class="contact" href="mailto:' + C.email + '"><span class="contact__ic">' + ico('mail') + '</span><strong>Correo</strong><span>' + C.email + '</span><small>Para facturas y reclamos</small></a>' +
-            '<a class="contact" href="#/pedidos"><span class="contact__ic">' + ico('box') + '</span><strong>Mis pedidos</strong><span>Estado y seguimiento</span><small>Sin depender de WhatsApp</small></a>' +
+            '<a class="contact" href="/pedidos"><span class="contact__ic">' + ico('box') + '</span><strong>Mis pedidos</strong><span>Estado y seguimiento</span><small>Sin depender de WhatsApp</small></a>' +
           '</div>' +
         '</section>' +
       '</div>';
@@ -1250,7 +1250,7 @@
         '<section id="identidad"><h2>4. Identidad y contacto</h2>' +
           '<p>Traevoo es una tienda independiente operada en Venezuela por <strong>Jose Gregorio Duarte Navarro</strong>, cédula <strong>32155806</strong>, RIF <strong>J-321558069</strong>.</p>' +
           '<p>Domicilio fiscal: San Cristóbal, estado Táchira, Venezuela.</p>' +
-          '<p>Contacto: <a class="link-underline" href="mailto:hola@traevoo.com">hola@traevoo.com</a>. Reclamos y soporte: desde <a class="link-underline" href="#/ayuda">el centro de ayuda</a>, con número de ticket.</p>' +
+          '<p>Contacto: <a class="link-underline" href="mailto:hola@traevoo.com">hola@traevoo.com</a>. Reclamos y soporte: desde <a class="link-underline" href="/ayuda">el centro de ayuda</a>, con número de ticket.</p>' +
           
         '</section>' +
 
@@ -1425,7 +1425,7 @@
                 return '<div class="admin-row">' +
                   '<img src="' + p.img + '" alt="">' +
                   '<span class="admin-row__main"><strong>' + esc(p.brand + ' ' + p.title) + '</strong><small>' + p.cat + ' · ' + usd(p.price) + (m !== null ? ' · margen ' + m + '%' : '') + ' · ' + SHORT[p.availability] + '</small></span>' +
-                  '<a class="btn-icon" href="#/p/' + p.slug + '" aria-label="Ver">' + ico('upRight') + '</a>' +
+                  '<a class="btn-icon" href="/p/' + p.slug + '" aria-label="Ver">' + ico('upRight') + '</a>' +
                   '<button class="btn-icon" data-action="adm-edit" data-id="' + p.id + '" aria-label="Editar">' + ico('pencil') + '</button>' +
                   '<button class="btn-icon" data-action="admin-del" data-id="' + p.id + '" aria-label="Eliminar">' + ico('trash') + '</button>' +
                 '</div>';
@@ -1508,7 +1508,7 @@
   V.denied = function () {
     return {
       title: 'Acceso restringido — Traevoo',
-      html: '<div class="container page-pad"><div class="empty"><span class="empty__mark">' + ico('lock') + '</span><h1>Acceso restringido</h1><p>Esta sección es solo para administradores. Si necesitas entrar, pide que activen tu rol.</p><a class="btn btn--primary" href="#/">Volver al inicio</a></div></div>',
+      html: '<div class="container page-pad"><div class="empty"><span class="empty__mark">' + ico('lock') + '</span><h1>Acceso restringido</h1><p>Esta sección es solo para administradores. Si necesitas entrar, pide que activen tu rol.</p><a class="btn btn--primary" href="/">Volver al inicio</a></div></div>',
       cleanup: null
     };
   };

@@ -13,15 +13,34 @@
 
   /* ---------- rutas ---------- */
   function parse() {
-    let raw = location.hash.replace(/^#/, '');
-    if (!raw) raw = '/';
-    const qi = raw.indexOf('?');
-    const qs = qi > -1 ? raw.slice(qi + 1) : '';
-    let path = qi > -1 ? raw.slice(0, qi) : raw;
+    // enlaces antiguos (#/p/x) se convierten en rutas limpias (/p/x)
+    if (location.hash.indexOf('#/') === 0) {
+      const legacy = location.hash.slice(1);
+      history.replaceState(null, '', legacy + location.search);
+    }
+    return parseFrom(location.pathname + location.search);
+  }
+
+  function parseFrom(full) {
+    const qi = full.indexOf('?');
+    const qs = qi > -1 ? full.slice(qi + 1) : '';
+    let path = qi > -1 ? full.slice(0, qi) : full;
+    if (!path) path = '/';
+    if (path.length > 1 && path.slice(-1) === '/') path = path.slice(0, -1);
     const q = {};
     new URLSearchParams(qs).forEach((v, k) => { q[k] = v; });
     return { path: path, q: q };
   }
+
+  function go(path, opts) {
+    const target = String(path || '/');
+    if (target === location.pathname + location.search) { render(); return; }
+    if (opts && opts.replace) history.replaceState(null, '', target);
+    else history.pushState(null, '', target);
+    render();
+    if (!opts || opts.scroll !== false) window.scrollTo(0, 0);
+  }
+  window.MLgo = go;
 
   function resolve(path, q) {
     const V = ML.Views;
@@ -47,7 +66,7 @@
     }
     return {
       title: 'No encontrado — Traevoo',
-      html: '<div class="container page-pad"><div class="empty empty--big"><span class="empty__mark">' + ML.icon('search') + '</span><h1>Esta página no existe</h1><p>Pero la tienda sí. Pasa por ahí.</p><a class="btn btn--primary" href="#/">Volver al inicio</a></div></div>',
+      html: '<div class="container page-pad"><div class="empty empty--big"><span class="empty__mark">' + ML.icon('search') + '</span><h1>Esta página no existe</h1><p>Pero la tienda sí. Pasa por ahí.</p><a class="btn btn--primary" href="/">Volver al inicio</a></div></div>',
       cleanup: null
     };
   }
@@ -81,7 +100,7 @@
       } else if (['/admin', '/cuenta', '/carrito', '/checkout', '/pedidos'].some(function (x) { return path.indexOf(x) === 0; })) {
         seo.noindex = true;
       }
-      ML.SEO.apply(path + (location.hash.indexOf('?') > -1 ? location.hash.slice(location.hash.indexOf('?')) : ''), seo);
+      ML.SEO.apply(path + (location.search || ''), seo);
     }
     if (view.mount) {
       const c = view.mount();
@@ -278,7 +297,7 @@
           '<label class="field field--full"><span>Oficina Zoom</span><select name="branch_id" id="regBranch"></select></label>' +
         '</div>' +
         '<p class="hint" id="regBranchNote" hidden></p>' +
-        '<label class="check"><input type="checkbox" name="terms" required><span>Acepto los <a href="#/legal#terminos" target="_blank">términos</a> y la <a href="#/legal#privacidad" target="_blank">política de privacidad</a>.</span></label>' +
+        '<label class="check"><input type="checkbox" name="terms" required><span>Acepto los <a href="/legal#terminos" target="_blank">términos</a> y la <a href="/legal#privacidad" target="_blank">política de privacidad</a>.</span></label>' +
         '<button class="btn btn--primary btn--block" type="submit">Crear cuenta ' + ML.icon('arrow') + '</button>' +
       '</form>' +
     '</div>';
@@ -439,15 +458,15 @@
             }
             const hits = S.all().filter((p) => (p.brand + ' ' + p.title + ' ' + p.sub + ' ' + p.cat).toLowerCase().indexOf(v.toLowerCase()) > -1).slice(0, 5);
             box.innerHTML = hits.length
-              ? hits.map((p) => '<a class="search-hit" href="#/p/' + p.slug + '" data-close><img src="' + p.img + '" alt=""><span><strong>' + ML.esc(p.brand + ' ' + p.title) + '</strong><small>' + p.cat + ' · ' + ML.fmtEUR(p.price) + '</small></span>' + ML.icon('arrow') + '</a>').join('')
-              : '<p class="search-empty">Nada con “' + ML.esc(v) + '”. <a class="link-underline" href="#/solicitar" data-close>Pídelo aquí</a> y lo buscamos.</p>';
+              ? hits.map((p) => '<a class="search-hit" href="/p/' + p.slug + '" data-close><img src="' + p.img + '" alt=""><span><strong>' + ML.esc(p.brand + ' ' + p.title) + '</strong><small>' + p.cat + ' · ' + ML.fmtEUR(p.price) + '</small></span>' + ML.icon('arrow') + '</a>').join('')
+              : '<p class="search-empty">Nada con “' + ML.esc(v) + '”. <a class="link-underline" href="/solicitar" data-close>Pídelo aquí</a> y lo buscamos.</p>';
           };
           input.addEventListener('input', paint);
           input.addEventListener('keydown', function (e) {
             if (e.key === 'Enter') {
               e.preventDefault();
               const v = input.value.trim();
-              location.hash = '#/tienda?q=' + encodeURIComponent(v);
+              go('/tienda?q=') + encodeURIComponent(v);
               ML.closeModal();
             }
           });
@@ -488,7 +507,7 @@
     }
     if (a === 'buy-now') {
       e.preventDefault();
-      if (S.add(id, 1, el.getAttribute('data-variant') || '')) location.hash = '#/checkout';
+      if (S.add(id, 1, el.getAttribute('data-variant') || '')) go('/checkout');
       return;
     }
     if (a === 'fav') {
@@ -525,7 +544,7 @@
     if (a === 'coupon-remove') { S.setCoupon(null); render(); return; }
     if (a === 'open-auth') {
       e.preventDefault();
-      if (S.state.user) { location.hash = '#/cuenta'; return; }
+      if (S.state.user) { go('/cuenta'); return; }
       openAuth(el.getAttribute('data-tab'));
       return;
     }
@@ -746,7 +765,7 @@
     if (a === 'share') {
       e.preventDefault();
       const prod = S.byId(id);
-      const url = location.origin + location.pathname + '#/p/' + (prod ? prod.slug : '');
+      const url = location.origin + '/p/' + (prod ? prod.slug : '');
       if (navigator.share) {
         navigator.share({ title: prod ? prod.brand + ' ' + prod.title : 'Traevoo', url: url }).catch(function () {});
       } else {
@@ -840,7 +859,7 @@
         S.logout();
       ML._cartMerged = false; updateChrome();
         ML.toast('Tu cuenta fue eliminada', 'ok');
-        location.hash = '#/';
+        go('/');
         render();
       });
       return;
@@ -1092,12 +1111,12 @@
     }
     if (t.getAttribute('data-action') === 'sort') {
       const { q } = parse();
-      const base = t.getAttribute('data-base') || '#/tienda';
+      const base = t.getAttribute('data-base') || '/tienda';
       const params = [];
       if (q.cat) params.push('cat=' + encodeURIComponent(q.cat));
       if (q.q) params.push('q=' + encodeURIComponent(q.q));
       if (t.value !== 'destacado') params.push('sort=' + t.value);
-      location.hash = base + (params.length ? '?' + params.join('&') : '');
+      go(base + (params.length ? '?' + params.join('&') : ''));
     }
   });
 
@@ -1113,17 +1132,17 @@
       const q = String(fd.get('q') || '').trim();
       const cat = fd.get('cat');
       const mode = fd.get('mode');
-      const base = mode === 'nuevo' ? '#/novedades' : mode === 'ofertas' ? '#/ofertas' : '#/tienda';
+      const base = mode === 'nuevo' ? '/novedades' : mode === 'ofertas' ? '/ofertas' : '/tienda';
       const params = [];
       if (cat) params.push('cat=' + encodeURIComponent(cat));
       if (q) params.push('q=' + encodeURIComponent(q));
-      location.hash = base + (params.length ? '?' + params.join('&') : '');
+      go(base + (params.length ? '?' + params.join('&') : ''));
       return;
     }
     if (kind === 'shop-filters') {
       e.preventDefault();
       const mode = fd.get('mode') || '';
-      const base = mode === 'nuevo' ? '#/novedades' : mode === 'ofertas' ? '#/ofertas' : '#/tienda';
+      const base = mode === 'nuevo' ? '/novedades' : mode === 'ofertas' ? '/ofertas' : '/tienda';
       const params = [];
       const cat = String(fd.get('cat') || '');
       const qq = String(fd.get('q') || '').trim();
@@ -1139,7 +1158,7 @@
       });
       const sortNow = parse().q.sort;
       if (sortNow && sortNow !== 'destacado') params.push('sort=' + sortNow);
-      location.hash = base + (params.length ? '?' + params.join('&') : '');
+      go(base + (params.length ? '?' + params.join('&') : ''));
       return;
     }
     if (kind === 'ticket') {
@@ -1233,13 +1252,13 @@
       e.preventDefault();
       const ref = String(fd.get('ref') || '').trim().toUpperCase();
       const email = String(fd.get('email') || '').trim();
-      if (S.order(ref)) { location.hash = '#/pedido/' + ref; return; }
+      if (S.order(ref)) { go('/pedido/') + ref; return; }
       if (ML.SB && ML.SB.enabled && email) {
         try {
           const found = await ML.SB.trackOrder(ref, email);
           if (found) {
             ML.remoteOrders = (ML.remoteOrders || []).concat([found]);
-            location.hash = '#/pedido/' + ref;
+            go('/pedido/') + ref;
             return;
           }
         } catch (err) {}
@@ -1435,10 +1454,10 @@
     if (kind === 'checkout') {
       e.preventDefault();
       if (ML._submitting) return;
-      if (!S.cartLines().length) { location.hash = '#/carrito'; return; }
+      if (!S.cartLines().length) { go('/carrito'); return; }
       if (ML.cartCheck && ML.cartCheck.length) {
         ML.toast('Acepta los cambios del carrito antes de pagar', 'err');
-        location.hash = '#/carrito';
+        go('/carrito');
         return;
       }
       if (!form.checkValidity()) { form.reportValidity(); return; }
@@ -1468,7 +1487,7 @@
             ML._submitting = false;
             if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.label || 'Confirmar'; }
             ML.toast('El carrito cambió. Revisa antes de pagar.', 'err');
-            location.hash = '#/carrito';
+            go('/carrito');
             return;
           }
         } catch (err) {
@@ -1523,7 +1542,7 @@
           }, 1200);
         }
       }
-      location.hash = '#/pedido/' + order.ref;
+      go('/pedido/') + order.ref;
       ML.toast('Pedido creado · ' + order.ref, 'ok');
       return;
     }
@@ -2240,7 +2259,7 @@
             '<label class="field field--full"><span>Oficina Zoom</span><select name="branch_id"></select></label>' +
           '</div>' +
           '<p class="hint" data-branch-note hidden></p>' +
-          '<label class="check"><input type="checkbox" name="terms" ' + (prof.terms_accepted_at ? 'checked' : '') + ' required><span>Acepto los <a href="#/legal#terminos" target="_blank">términos</a> y la <a href="#/legal#privacidad" target="_blank">privacidad</a>.</span></label>' +
+          '<label class="check"><input type="checkbox" name="terms" ' + (prof.terms_accepted_at ? 'checked' : '') + ' required><span>Acepto los <a href="/legal#terminos" target="_blank">términos</a> y la <a href="/legal#privacidad" target="_blank">privacidad</a>.</span></label>' +
           '<button class="btn btn--primary btn--block" type="submit">Guardar y continuar</button>' +
         '</form>' +
         '<p class="auth-demo">' + ML.icon('lock') + ' Puedes cambiar estos datos después en Mi cuenta.</p>' +
@@ -2335,7 +2354,7 @@
         if (u) {
           S.login(u.email, u.name);
           await loadIdentity();
-          if (location.hash.indexOf('/admin') > -1) { loadSmartStats(); loadAdminStats(); }
+          if (location.pathname.indexOf('/admin') > -1) { loadSmartStats(); loadAdminStats(); }
           await syncCart();
           setTimeout(maybeCompleteProfile, 900);
         } else if (S.state.user) {
@@ -2365,7 +2384,7 @@
       } catch (e) {}
       if (ML.SB.session) {
         await loadIdentity();
-        if (location.hash.indexOf('/admin') > -1) { loadSmartStats(); loadAdminStats(); }
+        if (location.pathname.indexOf('/admin') > -1) { loadSmartStats(); loadAdminStats(); }
         await syncOrders();
         if (ML.remoteOrders && ML.remoteOrders.length) render();
       }
@@ -2390,7 +2409,7 @@
     });
   }
 
-  window.addEventListener('hashchange', function () {
+  window.addEventListener('popstate', function () {
     const p = parse().path;
     if (p.indexOf('/pedido/') === 0 && ML.SB && ML.SB.enabled && ML.SB.session) {
       const ref = p.split('/')[2];
@@ -2418,6 +2437,18 @@
       clearTimeout(ML._cartTimer);
       ML._cartTimer = setTimeout(function () { ML.SB.saveCart(S.state.cart); refreshSmart(); }, 700);
     }
+  });
+
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest ? e.target.closest('a') : null;
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    if (a.target === '_blank' || a.hasAttribute('download')) return;
+    if (href.indexOf('/') !== 0 || href.indexOf('//') === 0 || href.indexOf('/api/') === 0) return;
+    if (a.hasAttribute('data-action')) return;
+    e.preventDefault();
+    go(href);
   });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
